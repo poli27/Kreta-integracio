@@ -89,3 +89,7 @@ A KRÉTA adatlekérése olvasó. A bejelentkezési/tokenfrissítési protokoll v
 ## Licenc
 
 MIT – a teljes eredeti licenc és szerzői jogi közlemény a LICENSE fájlban maradt. Az eredeti projekt és a KRÉTA védjegyek a jogosultjaikhoz tartoznak.
+
+## Jogi megjegyzés
+
+Ez a projekt közösségi, nem hivatalos megoldás. A Kreta név, a Kreta rendszer, valamint a kapcsolódó védjegyek és szolgáltatások a jogos tulajdonosaikhoz tartoznak. A projekt célja kizárólag a végfelhasználói integráció és az otthoni automatizálási felhasználás támogatása.

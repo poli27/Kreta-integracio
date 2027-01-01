@@ -161,6 +161,9 @@ async def test_coordinator_update_data_success(hass) -> None:
         },
     )
     client = type("Client", (), {})()
+    client.async_get_inbox = AsyncMock(return_value=[])
+    client.async_get_ongoing_cases = AsyncMock(return_value=[])
+    client.async_get_office_hours = AsyncMock(return_value=[])
     client.async_get_student_profile = AsyncMock(
         return_value=type("Profile", (), {"as_dict": lambda self: {"student_name": "Student One"}})()
     )
@@ -196,6 +199,10 @@ async def test_coordinator_update_data_success(hass) -> None:
             )
         ]
     )
+    grades_fixture = client.async_get_grades.return_value
+    # Return the single grade once, irrespective of how many date chunks are queried.
+    first_grade = grades_fixture[0]
+    client.async_get_grades.side_effect = lambda *_: [first_grade] if client.async_get_grades.await_count == 1 else []
     coordinator = KretaDataUpdateCoordinator(hass, entry, client)
 
     data = await coordinator._async_update_data()
@@ -234,6 +241,9 @@ async def test_coordinator_update_data_error_mapping(hass, side_effect, expected
         },
     )
     client = type("Client", (), {})()
+    client.async_get_inbox = AsyncMock(return_value=[])
+    client.async_get_ongoing_cases = AsyncMock(return_value=[])
+    client.async_get_office_hours = AsyncMock(return_value=[])
     client.async_get_student_profile = AsyncMock(side_effect=side_effect("boom"))
     client.async_get_lessons = AsyncMock()
     client.async_get_announced_tests = AsyncMock()
@@ -274,6 +284,9 @@ async def test_kreta_api_error_on_periodic_refresh_keeps_data(hass) -> None:
     )
     profile = type("Profile", (), {"as_dict": lambda self: {"student_name": "Student One"}})()
     client = type("Client", (), {})()
+    client.async_get_inbox = AsyncMock(return_value=[])
+    client.async_get_ongoing_cases = AsyncMock(return_value=[])
+    client.async_get_office_hours = AsyncMock(return_value=[])
     client.async_get_student_profile = AsyncMock(return_value=profile)
     client.async_get_lessons = AsyncMock(return_value=[lesson])
     client.async_get_announced_tests = AsyncMock(return_value=[])
@@ -307,6 +320,9 @@ async def test_coordinator_records_error_info_on_failure(hass) -> None:
         },
     )
     client = type("Client", (), {})()
+    client.async_get_inbox = AsyncMock(return_value=[])
+    client.async_get_ongoing_cases = AsyncMock(return_value=[])
+    client.async_get_office_hours = AsyncMock(return_value=[])
     client.async_get_student_profile = AsyncMock(side_effect=CannotConnectError("timeout"))
     client.async_get_lessons = AsyncMock()
     client.async_get_announced_tests = AsyncMock()
@@ -344,6 +360,9 @@ async def test_coordinator_clears_error_info_on_success(hass) -> None:
     )
     profile = type("Profile", (), {"as_dict": lambda self: {"student_name": "Student One"}})()
     client = type("Client", (), {})()
+    client.async_get_inbox = AsyncMock(return_value=[])
+    client.async_get_ongoing_cases = AsyncMock(return_value=[])
+    client.async_get_office_hours = AsyncMock(return_value=[])
     client.async_get_student_profile = AsyncMock(side_effect=CannotConnectError("timeout"))
     client.async_get_lessons = AsyncMock()
     client.async_get_announced_tests = AsyncMock()

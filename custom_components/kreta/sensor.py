@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from . import KretaRuntimeData
@@ -48,6 +49,9 @@ async def async_setup_entry(
         KretaUpcomingHomeworkSensor(entry, runtime_data),
         KretaSchoolYearJsonSensor(entry, runtime_data),
         KretaNextSchoolEventSensor(entry, runtime_data),
+        KretaInboxSensor(entry, runtime_data),
+        KretaOngoingCasesSensor(entry, runtime_data),
+        KretaOfficeHoursSensor(entry, runtime_data),
         KretaProfileSensor(entry, runtime_data),
     ])
 
@@ -55,7 +59,7 @@ async def async_setup_entry(
 class KretaJsonSensor(KretaEntity, SensorEntity):
     """A sensor exposing Kreta data for machine processing.
 
-    Disabled by default to avoid enabling it for users who don't need it.
+    Enabled by default for the optional portable dashboard.
     Large attributes (events list, full JSON payload) are excluded from the
     recorder via _unrecorded_attributes so they are available at runtime for
     automations and templates without hitting the 16 KB storage limit.
@@ -66,7 +70,7 @@ class KretaJsonSensor(KretaEntity, SensorEntity):
     """
 
     _attr_icon = "mdi:code-json"
-    _attr_entity_registry_enabled_default = False
+    _attr_entity_registry_enabled_default = True
     _unrecorded_attributes = frozenset({ATTR_EVENTS_JSON, ATTR_EVENTS})
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
@@ -112,6 +116,7 @@ class KretaCompactJsonSensor(KretaEntity, SensorEntity):
 
     _attr_icon = "mdi:code-json"
     _attr_native_unit_of_measurement = "days"
+    _unrecorded_attributes = frozenset({ATTR_COMPACT_EVENTS_JSON})
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         """Initialize the sensor."""
@@ -196,11 +201,11 @@ class KretaUpdateStatusSensor(KretaEntity, SensorEntity):
 class KretaGradesJsonSensor(KretaEntity, SensorEntity):
     """A sensor exposing recorded grades for machine processing.
 
-    Disabled by default, matching the existing Timetable JSON sensor pattern.
+    Enabled by default for the optional portable dashboard.
     """
 
     _attr_icon = "mdi:school"
-    _attr_entity_registry_enabled_default = False
+    _attr_entity_registry_enabled_default = True
     _unrecorded_attributes = frozenset({ATTR_GRADES_JSON})
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
@@ -247,11 +252,11 @@ class KretaNewGradesSensor(KretaEntity, SensorEntity):
 class KretaHomeworkJsonSensor(KretaEntity, SensorEntity):
     """A sensor exposing homework for machine processing.
 
-    Disabled by default, matching the existing Timetable JSON sensor pattern.
+    Enabled by default for the optional portable dashboard.
     """
 
     _attr_icon = "mdi:notebook-edit"
-    _attr_entity_registry_enabled_default = False
+    _attr_entity_registry_enabled_default = True
     _unrecorded_attributes = frozenset({ATTR_HOMEWORK_JSON})
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
@@ -298,11 +303,11 @@ class KretaUpcomingHomeworkSensor(KretaEntity, SensorEntity):
 class KretaSchoolYearJsonSensor(KretaEntity, SensorEntity):
     """A sensor exposing the whole school-year calendar for machine processing.
 
-    Disabled by default, matching the existing Timetable JSON sensor pattern.
+    Enabled by default for the optional portable dashboard.
     """
 
     _attr_icon = "mdi:calendar-star"
-    _attr_entity_registry_enabled_default = False
+    _attr_entity_registry_enabled_default = True
     _unrecorded_attributes = frozenset({ATTR_SCHOOL_YEAR_JSON})
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
@@ -376,7 +381,7 @@ class KretaProfileSensor(KretaEntity, SensorEntity):
 
     _attr_icon = "mdi:account-child"
     _unrecorded_attributes = frozenset(
-        {"mother_name", "birth_date", "birth_place", "phone_number", "email"}
+        {"mother_name", "birth_date", "birth_place", "phone_number", "email", "education_id", "birth_name", "dashboard_entities"}
     )
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
@@ -384,6 +389,7 @@ class KretaProfileSensor(KretaEntity, SensorEntity):
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_profile"
         self._attr_name = "Profile"
+        self._dashboard_entry_id = entry.entry_id
 
     @property
     def native_value(self) -> str | None:
@@ -399,4 +405,89 @@ class KretaProfileSensor(KretaEntity, SensorEntity):
             return {}
         attrs = self.coordinator.data.profile.as_dict()
         attrs.pop("student_name", None)
+        if getattr(self, "hass", None) is None:
+            return attrs
+        registry = er.async_get(self.hass)
+        roles = {"json": "sensor", "compact_json": "sensor", "last_refresh": "sensor", "update_status": "sensor",
+                 "grades_json": "sensor", "new_grades": "sensor", "homework_json": "sensor", "upcoming_homework": "sensor",
+                 "school_year_json": "sensor", "next_school_event": "sensor", "profile": "sensor",
+                 "inbox": "sensor", "ongoing_cases": "sensor", "office_hours": "sensor",
+                 "calendar": "calendar", "refresh": "button", "school_day": "binary_sensor",
+                 "school_day_tomorrow": "binary_sensor", "exam_day": "binary_sensor", "exam_day_tomorrow": "binary_sensor"}
+        attrs["dashboard_entities"] = {role: entity_id for role, entity_domain in roles.items()
+            if (entity_id := registry.async_get_entity_id(entity_domain, DOMAIN, f"{self._dashboard_entry_id}_{role}"))}
+        attrs["dashboard_entities"]["profile"] = self.entity_id
         return attrs
+
+
+class _KretaEAdminSensor(KretaEntity, SensorEntity):
+    """Runtime-only, read-only view of a whitelisted e-Administration list."""
+
+    _unrecorded_attributes = frozenset({"entries"})
+    _data_name: str
+    _error_name: str
+
+    @property
+    def native_value(self) -> int | str | None:
+        """A successful empty inbox/case list is 0; a failed fetch is error."""
+        if self.coordinator.data is None:
+            return None
+        entries = getattr(self.coordinator.data, self._data_name)
+        return len(entries) if entries is not None else "error"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Do not expose original response data or sensitive case details."""
+        if self.coordinator.data is None:
+            return {"status": "unavailable"}
+        data = self.coordinator.data
+        entries = getattr(data, self._data_name)
+        if entries is None:
+            return {
+                "status": "error",
+                "error": getattr(data, self._error_name) or "A KRÉTA-adatok nem érhetők el.",
+            }
+        return {
+            "status": "ok",
+            "entries": entries,
+            "last_success": data.last_success.isoformat(),
+        }
+
+
+class KretaInboxSensor(_KretaEAdminSensor):
+    """Count and safe metadata of incoming messages; no read-marking."""
+
+    _attr_icon = "mdi:email-outline"
+    _data_name = "inbox"
+    _error_name = "inbox_error"
+
+    def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
+        super().__init__(entry, runtime_data)
+        self._attr_unique_id = f"{entry.entry_id}_inbox"
+        self._attr_name = "Inbox"
+
+
+class KretaOngoingCasesSensor(_KretaEAdminSensor):
+    """Count and safe metadata of ongoing cases; no write operations."""
+
+    _attr_icon = "mdi:clipboard-list-outline"
+    _data_name = "ongoing_cases"
+    _error_name = "cases_error"
+
+    def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
+        super().__init__(entry, runtime_data)
+        self._attr_unique_id = f"{entry.entry_id}_ongoing_cases"
+        self._attr_name = "Ongoing Cases"
+
+
+class KretaOfficeHoursSensor(_KretaEAdminSensor):
+    """Read-only office hours delivered by KRÉTA."""
+
+    _attr_icon = "mdi:account-clock-outline"
+    _data_name = "office_hours"
+    _error_name = "office_error"
+
+    def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
+        super().__init__(entry, runtime_data)
+        self._attr_unique_id = f"{entry.entry_id}_office_hours"
+        self._attr_name = "Office Hours"

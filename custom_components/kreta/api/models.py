@@ -8,6 +8,33 @@ from typing import Any
 
 from homeassistant.components.calendar import CalendarEvent
 
+# Display names for exact, documented KRÉTA subject aliases only.
+_SUBJECT_ALIASES = {
+    "mat": "Matematika", "matek": "Matematika",
+    "körny": "Környezetismeret", "környism": "Környezetismeret",
+    "dig. kult": "Digitális kultúra", "dig kult": "Digitális kultúra",
+    "digkult": "Digitális kultúra", "digit. kult": "Digitális kultúra",
+    "szakkör, dig. kult": "Digitális kultúra szakkör",
+    "szakkör, dig kult": "Digitális kultúra szakkör",
+    "rehab": "Rehabilitáció", "testn": "Testnevelés",
+    "magyar ny": "Magyar nyelv", "irod": "Irodalom",
+    "ang. ny": "Angol nyelv", "ének-z": "Ének-zene",
+    "viz. kult": "Vizuális kultúra", "techn. és terv": "Technika és tervezés",
+}
+_SUBJECT_ALIASES.update({name.casefold(): name for name in set(_SUBJECT_ALIASES.values())})
+_SUBJECT_ALIASES.update({"napközi": "Napközi", "irodalom": "Irodalom",
+                         "magyar nyelv": "Magyar nyelv", "ének-zene": "Ének-zene",
+                         "testnevelés": "Testnevelés", "technika és tervezés": "Technika és tervezés",
+                         "ismeretlen tantargy": "Ismeretlen tantárgy"})
+
+
+def normalize_subject_name(value: str | None) -> str | None:
+    """Expand known whole-subject aliases; preserve unfamiliar labels verbatim."""
+    if not isinstance(value, str):
+        return value
+    key = " ".join(value.casefold().split()).rstrip(".")
+    return _SUBJECT_ALIASES.get(key, value)
+
 
 @dataclass(slots=True)
 class StudentProfile:
@@ -42,6 +69,9 @@ class AnnouncedTest:
     theme: str | None
     mode: str | None
 
+    def __post_init__(self) -> None:
+        self.subject_name = normalize_subject_name(self.subject_name)
+
     def as_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable mapping."""
         data = asdict(self)
@@ -61,6 +91,10 @@ class Grade:
     grade_type: str | None
     value: str | None
     topic: str | None
+    weight_percent: int | float | str | None = None
+
+    def __post_init__(self) -> None:
+        self.subject_name = normalize_subject_name(self.subject_name)
 
     def as_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable mapping."""
@@ -77,6 +111,9 @@ class HomeworkItem:
     description: str | None
     due_date: date
     assigned_date: date | None
+
+    def __post_init__(self) -> None:
+        self.subject_name = normalize_subject_name(self.subject_name)
 
     def as_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable mapping."""
@@ -126,6 +163,14 @@ class MergedCalendarEvent:
     subject_name: str | None
     exam: AnnouncedTest | None
     source: str
+    teacher_name: str | None = None
+    substitute_teacher_name: str | None = None
+
+    def __post_init__(self) -> None:
+        original = self.subject_name
+        self.subject_name = normalize_subject_name(original)
+        if self.source in {"lesson", "lesson_with_exam"} and self.summary == original:
+            self.summary = self.subject_name or self.summary
 
     def as_calendar_event(self) -> CalendarEvent:
         """Convert to a Home Assistant calendar event."""
@@ -150,6 +195,8 @@ class MergedCalendarEvent:
             "subject_name": self.subject_name,
             "exam": self.exam.as_dict() if self.exam else None,
             "source": self.source,
+            "teacher_name": self.teacher_name,
+            "substitute_teacher_name": self.substitute_teacher_name,
         }
 
     def as_compact_dict(self) -> dict[str, Any]:
@@ -165,4 +212,6 @@ class MergedCalendarEvent:
             "summary": self.summary,
             "idx": self.lesson_index,
             "exam": self.exam is not None,
+            "teacher_name": self.teacher_name,
+            "substitute_teacher_name": self.substitute_teacher_name,
         }

@@ -1,0 +1,226 @@
+{
+  "title": "KRÉTA",
+  "views": [
+    {
+      "title": "Áttekintés",
+      "path": "attekintes",
+      "icon": "mdi:school",
+      "type": "masonry",
+      "cards": [
+        {
+          "type": "custom:kreta-child-view",
+          "single_card": true,
+          "show_selector": true,
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Iskolai áttekintés",
+              "content": "## 🎓 {{ states('__KRETA_ROLE_profile__') | e }}\n**{{ now().strftime('%Y.%m.%d.') }}**\n\n- Lekért jegyek: **{{ states('__KRETA_ROLE_new_grades__') }}**\n- Közelgő házi feladatok: **{{ states('__KRETA_ROLE_upcoming_homework__') }}**\n- Ma: {{ 'tanítási nap' if is_state('__KRETA_ROLE_school_day__','on') else 'nincs tanítás' }}\n- Holnap: {{ 'tanítási nap' if is_state('__KRETA_ROLE_school_day_tomorrow__','on') else 'nincs tanítás' }}\n\n[Jegyek](/dashboard-kreta/jegyek) · [Házi feladatok](/dashboard-kreta/hazifeladatok) · [Órarend](/dashboard-kreta/orarend) · [Dolgozatok](/dashboard-kreta/dolgozatok)"
+            }
+          ],
+          "card_size": 3
+        },
+        {
+          "type": "custom:kreta-child-view",
+          "single_card": true,
+          "show_selector": false,
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Legutóbbi jegyek",
+              "content": "{% set p = (state_attr('__KRETA_ROLE_grades_json__','grades_json') or '{}') | from_json({}) %}\n{% set grades = p.get('grades', []) | sort(attribute='grade_date', reverse=true) %}\n{% for g in grades[:8] %}\n- **{{ g.subject_name }} – {{ g.value or '—' }}** · {{ g.grade_date }}{% if g.topic %} · {{ g.topic | striptags }}{% endif %}\n{% else %}\nNincs elérhető jegy a lekért időszakban.\n{% endfor %}"
+            }
+          ],
+          "card_size": 3
+        },
+        {
+          "type": "custom:kreta-child-view",
+          "single_card": true,
+          "show_selector": false,
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Következő házi feladatok",
+              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% set ns = namespace(n=0) %}\n{% for h in hw if h.due_date >= today %}\n{% if ns.n < 6 %}\n- **{{ h.due_date }} – {{ h.subject_name }}**{% if h.description %} · {{ h.description | striptags | truncate(140) }}{% endif %}\n{% set ns.n = ns.n+1 %}\n{% endif %}\n{% endfor %}\n{% if ns.n == 0 %}Nincs közelgő házi feladat a lekért időszakban.{% endif %}"
+            }
+          ],
+          "card_size": 3
+        },
+        {
+          "type": "custom:kreta-child-view",
+          "single_card": true,
+          "show_selector": false,
+          "cards": [
+            {
+              "type": "entities",
+              "title": "Adatfrissítés",
+              "show_header_toggle": false,
+              "entities": [
+                {
+                  "entity": "__KRETA_ROLE_last_refresh__",
+                  "name": "Utolsó frissítés"
+                },
+                {
+                  "entity": "__KRETA_ROLE_update_status__",
+                  "name": "Frissítési állapot"
+                },
+                {
+                  "entity": "__KRETA_ROLE_refresh__",
+                  "name": "KRÉTA adatainak frissítése"
+                }
+              ]
+            }
+          ],
+          "card_size": 4
+        },
+        {
+          "type": "custom:kreta-child-view",
+          "single_card": true,
+          "show_selector": false,
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Folyamatban lévő KRÉTA-ügyek",
+              "content": "{% set sensor = '__KRETA_ROLE_ongoing_cases__' %}\n{% set items = state_attr(sensor, 'entries') %}\n{% if state_attr(sensor, 'status') != 'ok' or items is none %}\n⚠️ Az ügyek jelenleg nem érhetők el. {{ state_attr(sensor, 'error') or 'Adatfrissítés szükséges.' }}\n{% elif items | count == 0 %}\n✅ Nincs folyamatban lévő ügy.\n{% else %}\n**{{ items | count }} folyamatban lévő ügy**\n{% for c in items %}\n### {{ (c.type or 'Ügy') | e }}\n**Állapot:** {{ (c.status or 'Nem ismert') | e }}\n\n{% if c.case_number %}Ügyiratszám: {{ c.case_number | e }}{% endif %}\n\n{% if c.submitted_at %}Beadva: {{ c.submitted_at | replace('T', ' ') | e }}{% endif %}\n\n{% if c.updated_at %}Utolsó változás: {{ c.updated_at | replace('T', ' ') | e }}{% endif %}\n\n---\n{% endfor %}\n{% endif %}\nA teljes KRÉTA-felületen további adatok érhetők el."
+            }
+          ],
+          "card_size": 3,
+          "highlight_role": "ongoing_cases"
+        },
+        {
+          "type": "custom:kreta-child-view",
+          "single_card": true,
+          "show_selector": false,
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Beérkezett KRÉTA-üzenetek",
+              "content": "{% set sensor = '__KRETA_ROLE_inbox__' %}\n{% set items = state_attr(sensor, 'entries') %}\n{% if state_attr(sensor, 'status') != 'ok' or items is none %}\n⚠️ Az üzenetek jelenleg nem érhetők el. {{ state_attr(sensor, 'error') or 'Adatfrissítés szükséges.' }}\n{% elif items | count == 0 %}\nNincs beérkezett üzenet.\n{% else %}\n**{{ items | count }} beérkezett üzenet**\n{% for m in items %}\n<details><summary><b>{{ '🔵 ' if m.unread == true else '' }}{{ (m.subject or 'Nincs tárgy') | e }}</b><br>{{ (m.sender or 'Ismeretlen feladó') | e }} · {{ (m.sent_at or '') | replace('T', ' ') | e }}{% if m.has_attachments == true %} · 📎 Csatolmány{% endif %}</summary>\n\n{% if m.body is defined and m.body %}\n{% if not m.body_complete %}<em>Előnézet (a teljes szöveg a KRÉTA-ban nyitható meg)</em><br>{% endif %}\n{% for line in m.body.splitlines() %}<p>{{ line | e }}</p>{% endfor %}\n{% else %}\nAz üzenet szövege még nem érhető el.\n{% endif %}\n\n</details>\n\n---\n{% endfor %}\n{% endif %}\nA teljes KRÉTA-felületen további adatok érhetők el."
+            }
+          ],
+          "card_size": 3
+        },
+        {
+          "type": "custom:kreta-child-view",
+          "single_card": true,
+          "show_selector": false,
+          "cards": [
+            {
+              "type": "custom:kreta-office-hours",
+              "entity": "__KRETA_ROLE_office_hours__",
+              "title": "Fogadóórák"
+            }
+          ],
+          "card_size": 3
+        }
+      ]
+    },
+    {
+      "title": "Jegyek",
+      "path": "jegyek",
+      "icon": "mdi:format-list-numbered",
+      "type": "panel",
+      "cards": [
+        {
+          "type": "custom:kreta-child-view",
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Tantárgyankénti összesítés",
+              "content": "{% set raw=state_attr('__KRETA_ROLE_grades_json__','grades_json') %}\n{% set p=(raw|from_json({})) if raw is string else (raw or {}) %}\n{% set grades=p.get('grades',[])|sort(attribute='grade_date') %}\n{% set summaries=p.get('weighted_summary',[]) %}\nLekért időszak: **{{ p.get('range_start','—') }} – {{ p.get('range_end','—') }}**\n\n| Tantárgy | Jegyek és súlyok | Átlag | Átlag (%) |\n| :--- | :--- | ---: | ---: |\n{% for subject, items in grades|groupby('subject_name') -%}\n{%- set ns=namespace(labels=[]) -%}\n{%- set a=(summaries|selectattr('subject_name','equalto',subject)|list|first|default({})) -%}\n{%- for g in items -%}\n{%- set label=g.value|default('—',true)|string -%}\n{%- set nums=label|regex_findall('(?:^|\\()([1-5])(?:\\)|$)') -%}\n{%- set pct=label|regex_findall('^([0-9]+(?:[.,][0-9]+)?)\\s*%$') -%}\n{%- set weight=(g.get('weight_percent')|string|replace('%','')|replace(',','.'))|float(none) -%}\n{%- set valid=weight is not none and weight>=0 -%}\n{%- set year='évközi' in (g.grade_type|default('',true)|lower) -%}\n{%- set shown=nums[0] if nums else label|replace('|','/')|striptags -%}\n{%- set ns.labels=ns.labels+[shown~(' ('~(weight|round(2))~'%)' if valid and weight!=100 else (' (?)' if not valid and (nums or pct) else ''))] -%}\n{%- endfor -%}\n| **{{subject|replace('|','/')}}** | {{ns.labels|join(', ')}} | **{{ ('%.2f'|format(a.get('grade_average')))|replace('.',',') if a.get('grade_average') is not none else '—' }}** | {{ ('%.0f'|format(a.get('percent_average')))~'%' if a.get('percent_average') is not none else '—' }} |\n{% else -%}\n| Nincs jegy | — | — | — |\n{% endfor %}\n\n*KRÉTA szerinti súlyozott évközi átlag. Az érdemjegyek és a százalékos értékelések külön számítanak. A 100%-os súly egyszeres, a 200%-os súly kétszeres, a 0%-os nem számít. Hiányzó súlynál kérdőjel és nincs félrevezető átlag.*"
+            },
+            {
+              "type": "markdown",
+              "title": "Jegyek részletesen",
+              "content": "{% set p = (state_attr('__KRETA_ROLE_grades_json__','grades_json') or '{}') | from_json({}) %}\n{% set grades = p.get('grades', []) | sort(attribute='grade_date', reverse=true) %}\n{% for subject, items in grades | groupby('subject_name') %}\n### {{ subject }}\n{% for g in items %}\n- **{{ g.value or '—' }}** · {{ g.grade_date }}{% if g.get('weight_percent') is not none %} · Súly: {{g.get('weight_percent')|string|replace('%','')}}%{% else %} · Súly: nem elérhető{% endif %}{% if g.grade_type %} · {{ g.grade_type }}{% endif %}{% if g.topic %} · {{ g.topic | striptags }}{% endif %}\n{% endfor %}\n{% else %}\nNincs elérhető jegy a lekért időszakban.\n{% endfor %}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Házi feladatok",
+      "path": "hazifeladatok",
+      "icon": "mdi:notebook-edit-outline",
+      "type": "panel",
+      "cards": [
+        {
+          "type": "custom:kreta-child-view",
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Esedékes feladatok",
+              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for h in hw if h.due_date >= today %}\n### {{ h.due_date }} · {{ h.subject_name }}\n{{ h.description | default('Nincs leírás',true) | striptags }}\n{% if h.assigned_date %}*Feladva: {{ h.assigned_date }}*{% endif %}\n{% else %}\nNincs közelgő feladat a lekért időszakban.\n{% endfor %}"
+            },
+            {
+              "type": "markdown",
+              "title": "Korábbi feladatok",
+              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for h in hw if h.due_date < today %}\n### {{ h.due_date }} · {{ h.subject_name }}\n{{ h.description | default('Nincs leírás',true) | striptags }}\n{% else %}\nNincs korábbi feladat a lekért időszakban.\n{% endfor %}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Órarend",
+      "path": "orarend",
+      "icon": "mdi:calendar-clock",
+      "type": "panel",
+      "cards": [
+        {
+          "type": "custom:kreta-child-view",
+          "cards": [
+            {
+              "type": "custom:kreta-week-card",
+              "title": "Heti órarend",
+              "entity": "__KRETA_ROLE_calendar__",
+              "detail_entity": "__KRETA_ROLE_json__",
+              "grade_entity": "__KRETA_ROLE_grades_json__"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dolgozatok",
+      "path": "dolgozatok",
+      "icon": "mdi:clipboard-text-outline",
+      "type": "panel",
+      "cards": [
+        {
+          "type": "custom:kreta-child-view",
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Bejelentett dolgozatok",
+              "content": "{% set events = (state_attr('__KRETA_ROLE_json__','events') or []) | sort(attribute='start') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for e in events if e.exam and e.start[:10] >= today %}\n### {{ e.start[:10] }} · {{ e.exam.subject_name or e.subject_name }}\n- **Téma:** {{ e.exam.theme or 'Nincs megadva' }}\n{% if e.exam.mode %}- **Típus:** {{ e.exam.mode }}{% endif %}\n{% if e.exam.teacher_name %}- **Tanár:** {{ e.exam.teacher_name }}{% endif %}\n{% if e.exam.announced_date %}- **Bejelentve:** {{ e.exam.announced_date }}{% endif %}\n{% else %}\nNincs bejelentett dolgozat a lekért időszakban.\n{% endfor %}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tanév",
+      "path": "tanev",
+      "icon": "mdi:calendar-star",
+      "type": "panel",
+      "cards": [
+        {
+          "type": "custom:kreta-child-view",
+          "cards": [
+            {
+              "type": "markdown",
+              "title": "Tanévi események",
+              "content": "{% set p = (state_attr('__KRETA_ROLE_school_year_json__','school_year_json') or '{}') | from_json({}) %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for m in p.get('milestones',[]) | sort(attribute='event_date') if m.event_date >= today %}\n- **{{ m.event_date }}** · {{ m.description or m.day_type }}\n{% else %}\nNincs további esemény a tanévben.\n{% endfor %}"
+            },
+            {
+              "type": "markdown",
+              "title": "Korábbi tanévi események",
+              "content": "{% set p = (state_attr('__KRETA_ROLE_school_year_json__','school_year_json') or '{}') | from_json({}) %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for m in p.get('milestones',[]) | sort(attribute='event_date',reverse=true) if m.event_date < today %}\n- **{{ m.event_date }}** · {{ m.description or m.day_type }}\n{% else %}\nNincs korábbi esemény.\n{% endfor %}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

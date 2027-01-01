@@ -1,3 +1,10 @@
+# 2027.01.01.1
+
+- Gyermekenkénti helyi naptár, tanárnevek, számonkérés-egyeztetés és duplikátumvédelem.
+- Ismert tantárgyrövidítések, súlyozott átlagok, időszakos jegyadatok.
+- Csak olvasható e-ügyintézés: postaláda, folyamatban lévő ügyek, fogadóórák.
+- Magyar, automatikus gyermek-entitás hozzárendelésű dashboard.
+
 # Changelog
 
 All notable changes to this project will be documented in this file.

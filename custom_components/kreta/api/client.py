@@ -15,6 +15,15 @@ from homeassistant.util import dt as dt_util
 from ..const import DEFAULT_TIMEOUT_SECONDS
 from .auth import extract_authorization_code, extract_request_verification_token
 from .diagnostics import AuthDiagnosticsTrace
+from .eadmin import (
+    EAdminReadError,
+    describe_inbox_schema,
+    mailbox_id,
+    normalize_cases,
+    normalize_office_hours,
+    normalize_message_detail,
+    normalize_messages,
+)
 from .exceptions import (
     ApiResponseError,
     CannotConnectError,
@@ -28,12 +37,20 @@ from .models import (
     MergedCalendarEvent,
     SchoolYearMilestone,
     StudentProfile,
+    normalize_subject_name,
 )
 from .storage import TokenStore
 
 _LOGGER = logging.getLogger(__name__)
 KRETA_TIMEZONE = ZoneInfo("Europe/Budapest")
 _ERROR_BODY_MAX_LENGTH = 200
+
+class OfficeHoursHttpError(KretaApiError):
+    """Office-hours HTTP failure, carrying only the response status."""
+    def __init__(self, status: int) -> None:
+        self.status = status
+        super().__init__(f"Office hours HTTP {status}")
+
 
 
 def _summarize_error_body(body: str) -> str:
@@ -182,7 +199,7 @@ class KretaApiClient:
         try:
             extra_payload = await self._async_get_json("Sajat/TanuloAdatlap/TovabbiAdatok")
         except KretaApiError as err:
-            _LOGGER.warning("Could not fetch student extra data (education ID/class): %s", err)
+            _LOGGER.warning("Could not fetch optional student extra data")
         else:
             profile.education_id = extra_payload.get("OktatasiAzonosito")
             enrollment = self._pick_current_enrollment(extra_payload.get("Jogviszonyok") or [])
@@ -190,7 +207,7 @@ class KretaApiClient:
                 profile.class_name = enrollment.get("OsztalyNev")
                 profile.class_master_name = enrollment.get("OsztalyfonokNev")
 
-        _LOGGER.info("Student profile fetched: %s", profile.student_name)
+        _LOGGER.info("Student profile fetched")
         return profile
 
     @classmethod
@@ -228,25 +245,32 @@ class KretaApiClient:
             start_raw = item.get("KezdetIdopont")
             end_raw = item.get("VegIdopont")
             if start_raw is None or end_raw is None:
-                _LOGGER.warning("Skipping lesson item with missing time fields: %s", item)
+                _LOGGER.warning("Skipping lesson item with missing time fields")
                 continue
             start = self._parse_datetime(start_raw)
             end = self._parse_datetime(end_raw)
-            subject = item.get("Nev") or item.get("Tantargy", {}).get("Nev") or "Ora"
+            raw_subject = item.get("Nev") or item.get("Tantargy", {}).get("Nev") or "Ora"
+            subject = normalize_subject_name(raw_subject) or raw_subject
             room = item.get("TeremNeve")
+            teacher = item.get("TanarNeve")
+            teacher = teacher.strip() if isinstance(teacher, str) and teacher.strip() else None
+            substitute = item.get("HelyettesTanarNeve")
+            substitute = substitute.strip() if isinstance(substitute, str) and substitute.strip() else None
             lesson_index = item.get("Oraszam")
             description = "\n".join(
                 part
                 for part in (
                     f"Tantargy: {subject}",
                     f"Terem: {room}" if room else None,
+                    f"Tanár: {teacher}" if teacher else None,
+                    f"Helyettesítő tanár: {substitute}" if substitute else None,
                     f"Oraszam: {lesson_index}" if lesson_index is not None else None,
                 )
                 if part
             )
             lessons.append(
                 MergedCalendarEvent(
-                    uid=f"lesson-{start.isoformat()}-{lesson_index or 0}-{subject.casefold()}",
+                    uid=f"lesson-{start.isoformat()}-{lesson_index or 0}-{raw_subject.casefold()}",
                     start=start,
                     end=end,
                     summary=subject,
@@ -256,6 +280,8 @@ class KretaApiClient:
                     subject_name=subject,
                     exam=None,
                     source="lesson",
+                    teacher_name=teacher,
+                    substitute_teacher_name=substitute,
                 )
             )
         lessons.sort(key=lambda lesson: (lesson.start, lesson.lesson_index or 0, lesson.uid))
@@ -282,7 +308,7 @@ class KretaApiClient:
             for item in payload:
                 datum = item.get("Datum")
                 if datum is None:
-                    _LOGGER.warning("Skipping announced test item with missing Datum field: %s", item)
+                    _LOGGER.warning("Skipping announced test item with missing Datum field")
                     continue
                 announced_date = item.get("BejelentesDatuma")
                 tests.append(
@@ -322,7 +348,7 @@ class KretaApiClient:
         for item in payload:
             recorded = item.get("RogzitesDatuma")
             if recorded is None:
-                _LOGGER.warning("Skipping grade item with missing RogzitesDatuma field: %s", item)
+                _LOGGER.warning("Skipping grade item with missing RogzitesDatuma field")
                 continue
             grades.append(
                 Grade(
@@ -331,6 +357,7 @@ class KretaApiClient:
                     grade_type=item.get("Tipus", {}).get("Leiras"),
                     value=item.get("SzovegesErtek"),
                     topic=item.get("Tema"),
+                    weight_percent=item.get("SulySzazalekErteke"),
                 )
             )
         grades.sort(key=lambda grade: (grade.grade_date, grade.subject_name))
@@ -348,7 +375,7 @@ class KretaApiClient:
         for item in payload:
             deadline = item.get("HataridoDatuma")
             if deadline is None:
-                _LOGGER.warning("Skipping homework item with missing HataridoDatuma field: %s", item)
+                _LOGGER.warning("Skipping homework item with missing HataridoDatuma field")
                 continue
             assigned = item.get("RogzitesIdopontja")
             homework.append(
@@ -371,7 +398,7 @@ class KretaApiClient:
         for item in payload:
             event_date = item.get("Datum")
             if event_date is None:
-                _LOGGER.warning("Skipping school-year calendar item with missing Datum field: %s", item)
+                _LOGGER.warning("Skipping school-year calendar item with missing Datum field")
                 continue
             naptipus = item.get("Naptipus", {})
             milestones.append(
@@ -384,6 +411,181 @@ class KretaApiClient:
         milestones.sort(key=lambda milestone: milestone.event_date)
         _LOGGER.info("School-year calendar fetched: %d entries", len(milestones))
         return milestones
+
+    async def async_get_office_hours(self, start_date: date, end_date: date) -> list[dict[str, Any]]:
+        """Read the child's office hours using authenticated GET only."""
+        try:
+            try:
+                payload = await self._async_get_json("Sajat/Fogadoorak", params={"datumTol": start_date.isoformat(), "datumIg": end_date.isoformat()})
+            except OfficeHoursHttpError as err:
+                if err.status != 400:
+                    raise
+                # Date filters are optional; some servers may reject a year range.
+                _LOGGER.warning("Kreta office hours ranged GET: HTTP 400; retrying documented unfiltered GET")
+                payload = await self._async_get_json("Sajat/Fogadoorak")
+            return normalize_office_hours(payload)
+        except OfficeHoursHttpError as err:
+            _LOGGER.warning("Kreta office hours GET: HTTP %d", err.status)
+            raise EAdminReadError(str(err.status)) from None
+        except ApiResponseError:
+            _LOGGER.warning("Kreta office hours GET: invalid JSON")
+            raise EAdminReadError("schema") from None
+        except EAdminReadError:
+            _LOGGER.warning("Kreta office hours GET: unexpected response schema")
+            raise
+        except InvalidAuthError:
+            _LOGGER.warning("Kreta office hours GET: authentication failed")
+            raise EAdminReadError("auth") from None
+        except (CannotConnectError, TimeoutError):
+            _LOGGER.warning("Kreta office hours GET: transport failure or timeout")
+            raise EAdminReadError("network") from None
+        except KretaApiError:
+            _LOGGER.warning("Kreta office hours GET: API failure")
+            raise EAdminReadError("network") from None
+
+    async def async_get_inbox(self) -> list[dict[str, Any]]:
+        """Fetch incoming metadata, optional snippets and already-read details."""
+        mailbox_loaded = False
+        # The dedicated inbox list minimizes access to the user's mailbox.
+        try:
+            payload = await self._async_get_eadmin_json("inbox")
+            try:
+                inbox = normalize_messages(payload, inbox_only=True, include_body=True)
+            except EAdminReadError as err:
+                if err.code == "schema":
+                    _LOGGER.warning("Kreta inbox schema (inbox): %s", describe_inbox_schema(payload))
+                raise
+        except EAdminReadError as err:
+            if err.code not in {"404", "schema"}:
+                raise
+            payload = await self._async_get_eadmin_json("mailbox")
+            try:
+                inbox = normalize_messages(payload, inbox_only=False, include_body=True)
+                mailbox_loaded = True
+            except EAdminReadError as err:
+                if err.code == "schema":
+                    _LOGGER.warning("Kreta inbox schema (mailbox): %s", describe_inbox_schema(payload))
+                raise
+
+        duplicate_ids: set[str] = set()
+        seen: set[str] = set()
+        for item in inbox:
+            ident = item["_mailbox_id"]
+            if ident in seen:
+                duplicate_ids.add(ident)
+            elif ident:
+                seen.add(ident)
+
+        # The general mailbox GET can provide a text preview, but is known
+        # to truncate it. Never take text from sent/deleted/mismatched items.
+        if inbox and not mailbox_loaded and any(item["body"] is None for item in inbox):
+            try:
+                snippets = normalize_messages(
+                    await self._async_get_eadmin_json("mailbox"),
+                    inbox_only=False,
+                    include_body=True,
+                )
+                by_id: dict[str, dict[str, Any]] = {}
+                duplicates: set[str] = set()
+                for snippet in snippets:
+                    ident = snippet["_mailbox_id"]
+                    if not ident:
+                        continue
+                    if ident in by_id:
+                        duplicates.add(ident)
+                    by_id[ident] = snippet
+                for item in inbox:
+                    ident = item["_mailbox_id"]
+                    snippet = by_id.get(ident) if ident not in duplicates and ident not in duplicate_ids else None
+                    if snippet is not None and item["body"] is None:
+                        item["body"] = snippet["body"]
+                        # Honor a newer unread/unknown signal conservatively.
+                        if snippet["unread"] is not False:
+                            item["_skip_detail"] = True
+            except (EAdminReadError, KretaApiError, TimeoutError):
+                _LOGGER.warning("Kreta inbox previews temporarily unavailable")
+
+        # Detail GET is never used for unread, uncertain or duplicate items.
+        # Its documented separate mark-read POST is intentionally absent.
+        read_items = [
+            item for item in inbox
+            if item["unread"] is False
+            and item["_mailbox_id"]
+            and item["_mailbox_id"] not in duplicate_ids
+            and not item.get("_skip_detail", False)
+        ][:20]
+        gate = asyncio.Semaphore(3)
+
+        async def _fill_detail(item: dict[str, Any]) -> None:
+            async with gate:
+                try:
+                    detail = await self._async_get_eadmin_json("message_detail", item["_mailbox_id"])
+                    text, complete = normalize_message_detail(detail, item["_mailbox_id"])
+                    if text is not None:
+                        item["body"] = text
+                        item["body_complete"] = complete
+                except (EAdminReadError, KretaApiError, TimeoutError):
+                    # An optional body error must not invalidate metadata.
+                    return
+
+        if read_items:
+            try:
+                async with asyncio.timeout(15):
+                    await asyncio.gather(*(_fill_detail(item) for item in read_items))
+            except TimeoutError:
+                _LOGGER.warning("Kreta inbox detail budget elapsed; retaining previews")
+        # No raw mailbox IDs or payloads are exposed as entity attributes.
+        return [{key: value for key, value in item.items() if not key.startswith("_")} for item in inbox]
+
+    async def async_get_ongoing_cases(self) -> list[dict[str, Any]]:
+        """Fetch the existing account's ongoing cases. Never mutate cases."""
+        return normalize_cases(await self._async_get_eadmin_json("cases"))
+
+    async def _async_get_eadmin_json(self, resource: str, message_identifier: str | None = None) -> Any:
+        """Use the existing authorized token against the fixed e-Administration GET API."""
+        routes = {
+            "inbox": ("kommunikacio/postaladaelemek/beerkezett", None),
+            "mailbox": ("kommunikacio/postaladaelemek/sajat", None),
+            "cases": ("ugy/kerelmek", {"isLezartakIs": "false"}),
+        }
+        if resource == "message_detail":
+            ident = mailbox_id(message_identifier)
+            if ident is None:
+                raise EAdminReadError("schema")
+            path, params = f"kommunikacio/postaladaelemek/{ident}", None
+        else:
+            path, params = routes[resource]
+        url = f"https://eugyintezes.e-kreta.hu/api/v1/{path}"
+        for attempt in range(2):
+            await self.async_authenticate()
+            if not self._access_token:
+                raise EAdminReadError("auth")
+            try:
+                async with self._session.get(
+                    url,
+                    params=params,
+                    headers={
+                        "Authorization": f"Bearer {self._access_token}",
+                        "X-Uzenet-Lokalizacio": "hu-HU",
+                        "Accept": "application/json",
+                    },
+                    timeout=min(DEFAULT_TIMEOUT_SECONDS, 12),
+                    allow_redirects=False,
+                ) as response:
+                    if response.status == 200:
+                        try:
+                            return await response.json()
+                        except (ClientError, ValueError):
+                            _LOGGER.warning("Kreta EAdmin response not valid JSON (%s)", resource)
+                            raise EAdminReadError("schema") from None
+                    status = response.status
+            except (ClientError, TimeoutError):
+                raise EAdminReadError("network") from None
+            if status == 401 and attempt == 0 and resource != "message_detail":
+                await self.async_reauthenticate()
+            else:
+                raise EAdminReadError(str(status))
+        raise EAdminReadError("401")
 
     async def _async_get_json(
         self, path: str, params: dict[str, Any] | None = None
@@ -443,11 +645,17 @@ class KretaApiClient:
                     retry_on_auth_error=False,
                     require_auth=require_auth,
                 )
+            if url.endswith("/Sajat/Fogadoorak"):
+                raise OfficeHoursHttpError(response.status)
             raise InvalidAuthError(f"Kreta request rejected for {url}")
 
         if response.status >= 400:
+            if url.endswith("/Sajat/Fogadoorak"):
+                # Never read or log this optional endpoint's raw error body.
+                response.release()
+                raise OfficeHoursHttpError(response.status)
             body = await response.text()
-            _LOGGER.debug("Full error response body for %s: %s", url, body)
+            _LOGGER.debug("KRÉTA request error status: %d", response.status)
             raise KretaApiError(
                 f"Kreta request failed ({response.status}) for {url}: {_summarize_error_body(body)}"
             )
@@ -496,7 +704,7 @@ class KretaApiClient:
             raise InvalidAuthError("Stored refresh token is no longer valid")
         if response.status >= 400:
             body = await response.text()
-            _LOGGER.debug("Full error response body for token exchange: %s", body)
+            _LOGGER.debug("KRÉTA token exchange failed")
             trace.record_exchange(
                 label="POST token (refresh)",
                 method="POST",

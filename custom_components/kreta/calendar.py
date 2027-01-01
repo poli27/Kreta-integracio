@@ -31,6 +31,8 @@ async def async_setup_entry(
 class KretaCalendarEntity(KretaEntity, CalendarEntity):
     """Representation of Kreta events as a calendar."""
 
+    _unrecorded_attributes = frozenset({"student"})
+
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         """Initialize the calendar entity."""
         super().__init__(entry, runtime_data)

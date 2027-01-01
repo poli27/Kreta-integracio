@@ -15,6 +15,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api.client import KretaApiClient
+from .api.averages import weighted_grade_summary
+from .api.eadmin import EAdminReadError, error_label
 from .api.exceptions import CannotConnectError, InvalidAuthError, KretaApiError
 from .api.models import (
     AnnouncedTest,
@@ -55,6 +57,12 @@ class KretaCoordinatorData:
     school_year_calendar: list[SchoolYearMilestone]
     school_year_json: str
     last_success: datetime
+    inbox: list[dict] | None = None
+    ongoing_cases: list[dict] | None = None
+    inbox_error: str | None = None
+    cases_error: str | None = None
+    office_hours: list[dict] | None = None
+    office_error: str | None = None
 
 
 def _start_of_current_week() -> date:
@@ -75,6 +83,20 @@ def merge_lessons_and_tests(
     """Merge tests into lessons when a stable correlation exists."""
     merged: list[MergedCalendarEvent] = []
     used_test_indexes: set[int] = set()
+    # Exact repeated API objects should never create duplicate events.
+    lessons = list({(lesson.uid, lesson.start, lesson.end, lesson.subject_name,
+                     lesson.location, lesson.teacher_name, lesson.substitute_teacher_name): lesson
+                    for lesson in lessons}.values())
+    tests = list({(test.test_date, test.announced_date, test.subject_name.casefold(),
+                   test.lesson_index, test.theme, test.mode, test.teacher_name): test
+                  for test in tests}.values())
+
+    def candidate_lessons(test: AnnouncedTest) -> list[MergedCalendarEvent]:
+        return [lesson for lesson in lessons
+                if test.test_date == lesson.start.date()
+                and (test.lesson_index is None or lesson.lesson_index == test.lesson_index)
+                and (test.subject_name and lesson.subject_name
+                     and test.subject_name.casefold() == lesson.subject_name.casefold())]
 
     for lesson in lessons:
         matching_test: AnnouncedTest | None = None
@@ -94,6 +116,9 @@ def merge_lessons_and_tests(
                 and lesson.subject_name
                 and announced_test.subject_name.casefold() != lesson.subject_name.casefold()
             ):
+                continue
+            candidates = candidate_lessons(announced_test)
+            if len(candidates) != 1 or candidates[0] is not lesson:
                 continue
             matching_test = announced_test
             used_test_indexes.add(index)
@@ -132,6 +157,8 @@ def merge_lessons_and_tests(
                 subject_name=lesson.subject_name,
                 exam=matching_test,
                 source="lesson_with_exam",
+                teacher_name=lesson.teacher_name,
+                substitute_teacher_name=lesson.substitute_teacher_name,
             )
         )
 
@@ -223,21 +250,26 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
         )
 
         _LOGGER.info(
-            "Fetching Kreta data for %s (%s → %s, %d-week lookahead)",
-            self.config_entry.data[CONF_USER_ID],
+            "Fetching Kreta data (%s → %s, %d-week lookahead)",
             week_start,
             week_end,
             lookahead_weeks,
         )
 
-        grades_start = week_start - timedelta(weeks=lookahead_weeks)
+        grades_end = dt_util.now().date()
+        grades_start = date(grades_end.year - (grades_end.month < 9), 9, 1)
 
         try:
             profile = await self.client.async_get_student_profile()
             lessons = await self.client.async_get_lessons(week_start, week_end)
             tests = await self.client.async_get_announced_tests(week_start, week_end)
             homework = await self.client.async_get_homework(week_start, week_end)
-            grades = await self.client.async_get_grades(grades_start, week_end)
+            grades = []
+            grade_cursor = grades_start
+            while grade_cursor <= grades_end:
+                grade_chunk_end = min(grade_cursor + timedelta(days=27), grades_end)
+                grades.extend(await self.client.async_get_grades(grade_cursor, grade_chunk_end))
+                grade_cursor = grade_chunk_end + timedelta(days=1)
             school_year_calendar = await self.client.async_get_school_year_calendar()
         except InvalidAuthError as err:
             self.last_error_message = str(err)
@@ -251,6 +283,39 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
             self.last_error_message = str(err)
             self.last_error_time = dt_util.utcnow()
             raise UpdateFailed(str(err)) from err
+
+        # Optional e-Administration must never break core timetable or grade refresh.
+        inbox = ongoing_cases = None
+        inbox_error = cases_error = None
+        try:
+            inbox = await self.client.async_get_inbox()
+        except EAdminReadError as err:
+            inbox_error = error_label(err.code)
+        except InvalidAuthError:
+            inbox_error = error_label("auth")
+        except (KretaApiError, TimeoutError):
+            inbox_error = error_label("network")
+        try:
+            ongoing_cases = await self.client.async_get_ongoing_cases()
+        except EAdminReadError as err:
+            cases_error = error_label(err.code)
+        except InvalidAuthError:
+            cases_error = error_label("auth")
+        except (KretaApiError, TimeoutError):
+            cases_error = error_label("network")
+
+        office_hours = None
+        office_error = None
+        try:
+            office_hours = await self.client.async_get_office_hours(grades_start, date(grades_start.year + 1, 8, 31))
+        except EAdminReadError as err:
+            office_error = error_label(err.code)
+            if err.code.isascii() and err.code.isdigit() and 400 <= int(err.code) <= 599:
+                office_error += f" (HTTP {err.code})"
+        except InvalidAuthError:
+            office_error = error_label("auth")
+        except (KretaApiError, TimeoutError):
+            office_error = error_label("network")
 
         merged_events = merge_lessons_and_tests(lessons, tests)
 
@@ -288,8 +353,9 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
 
         grades_payload = {
             "range_start": grades_start.isoformat(),
-            "range_end": week_end.isoformat(),
+            "range_end": grades_end.isoformat(),
             "grades": [grade.as_dict() for grade in grades],
+            "weighted_summary": weighted_grade_summary(grades),
         }
         homework_payload = {
             "range_start": week_start.isoformat(),
@@ -318,4 +384,10 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
             school_year_calendar=school_year_calendar,
             school_year_json=json.dumps(school_year_payload, ensure_ascii=False, separators=(",", ":")),
             last_success=dt_util.utcnow(),
+            inbox=inbox,
+            ongoing_cases=ongoing_cases,
+            inbox_error=inbox_error,
+            cases_error=cases_error,
+            office_hours=office_hours,
+            office_error=office_error,
         )

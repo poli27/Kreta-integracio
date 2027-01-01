@@ -1,12 +1,14 @@
 {
   "domain": "kreta",
-  "name": "Kreta",
-  "codeowners": ["@major"],
+  "name": "KRÉTA",
+  "codeowners": [
+    "@poli27"
+  ],
   "config_flow": true,
-  "documentation": "https://github.com/major/kreta-homeassistant/blob/main/README.md",
+  "documentation": "https://github.com/poli27/kreta#readme",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/major/kreta-homeassistant/issues",
   "requirements": [],
-  "version": "2026.09.16.4"
+  "version": "2027.01.01.1",
+  "issue_tracker": "https://github.com/poli27/kreta/issues"
 }

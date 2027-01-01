@@ -1,66 +1,33 @@
-# Kreta Home Assistant
+# KRÉTA integráció
 
-> **Fontos:** ez egy **nem hivatalos** Home Assistant integráció. Nem áll kapcsolatban a Kreta rendszer eredeti fejlesztőivel vagy üzemeltetőivel.
+Nem hivatalos, **csak olvasó** Home Assistant integráció. A projekt a [majorcs/kreta-homeassistant](https://github.com/majorcs/kreta-homeassistant) 2026.09.16.4 kiadásának (5004a38) továbbfejlesztése; MIT licenc, eredeti szerző: Csaba Major. Nem áll kapcsolatban a KRÉTA üzemeltetőjével.
 
-## Mi ez?
+## Mit tud?
 
-A Kreta Home Assistant egy olyan egyedi integráció, amely a Kreta rendszer egyes tanulói adatait megjeleníti a Home Assistant felületén.
-
-Az integráció célja, hogy a napi iskolai információk egyszerűbben jelenjenek meg otthoni automatizálásban és családi információs felületeken.
-
-## Főbb funkciók
-
-- órarend megjelenítése a Home Assistant naptárában
-- bejelentett számonkérések megjelenítése az órarendi bejegyzések mellett, vagy külön naptári eseményként
-- gépileg jól feldolgozható JSON szöveges szenzor az órarendi és vizsgaadatokhoz
-- bináris szenzor a mai és holnapi tanítási illetve számonkérési napokhoz
-- `Utolsó frissítés` időbélyeg szenzor
-- `Frissítési állapot` szenzor az utolsó adatfrissítés sikerességéről, részletekkel (hibaüzenet, időpont)
-- kézi azonnali frissítés gomb
-- automatikus frissítés minden éjfél után, hogy a napi adatok időben frissüljenek
-- több tanuló kezelése külön integrációs példányokkal
-- érdemjegyek: `Grades JSON` szenzor (alapértelmezésben kikapcsolva) a teljes lekérdezett adatokkal, valamint egy bekapcsolt `New Grades` darabszám-szenzor
-- házi feladatok: `Homework JSON` szenzor (alapértelmezésben kikapcsolva) a teljes lekérdezett adatokkal, valamint egy bekapcsolt `Upcoming Homework` darabszám-szenzor
-- tanév rendje: `School Year Calendar JSON` szenzor (alapértelmezésben kikapcsolva) a teljes naptári adatokkal, valamint egy bekapcsolt `Next School Year Event` szenzor a következő tanévi eseménnyel
-- `Profile` szenzor (alapértelmezésben bekapcsolva): állapotként a tanuló nevét mutatja, attribútumban a többi profiladatot (oktatási azonosító, osztály neve, osztályfőnök neve, iskola neve stb.), ha az e-Kréta visszaadja ezeket. Az érzékeny mezők (édesanya neve, születési adatok, telefonszám, e-mail cím) ki vannak zárva az előzményekből (recorder), de futásidőben elérhetők maradnak automatizálásokhoz és sablonokhoz
+- Gyermekenként külön helyi HA-naptár: órarend, tanár és helyettesítő tanár, bejelentett számonkérések. A biztosan egyező számonkérés az órához kerül; a bizonytalan időpontú külön egész napos esemény. Nem szinkronizál Google Naptárba.
+- Fix hétfő–péntek órarend, feloldott ismert tantárgyrövidítések, súlyozott évközi jegy- és százalékátlag. 100% egyszeres, 200% kétszeres, 0% nem számít; hiányzó súly esetén nincs találgatott átlag.
+- Házi feladatok, tanévi események, beérkezett üzenetek, folyamatban lévő e-ügyek és fogadóórák. Az üzeneteknél a már olvasott elemek teljes szövege jelenhet meg; az olvasatlanoknál csak a listából kapott előnézet, soha nem jelölünk olvasottnak.
+- Magyar, natív masonry elrendezésű KRÉTA dashboard; több külön integrációs bejegyzés esetén gyermekválasztó, egy gyermeknél rejtve. A megfelelő entitásokat a rendszer automatikusan a választott profilhoz rendeli.
 
 ## Telepítés
 
-### HACS használatával
+**HACS (Marketplace):** a közzétett tárolót egyedi tárolóként, *Integration* kategóriában add hozzá. Telepítsd a KRÉTA integrációt és indítsd újra a HA-t. Kézzel a `custom_components/kreta` mappát kell a HA konfigurációs könyvtárába másolni. A meglévő `kreta` domain miatt régi változatról mentés után frissíts, ne telepítsd párhuzamosan.
 
-1. Nyisd meg a HACS felületet a Home Assistantban.
-2. Add hozzá ezt a tárolót, ha egyedi tárolóként van szükség rá.
-3. Telepítsd a **Kreta Home Assistant** integrációt.
-4. Indítsd újra a Home Assistantot, ha erre a rendszer figyelmeztet.
+Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → KRÉTA. Add meg a saját gyermeked intézményazonosítóját és saját KRÉTA-fiókadatait. További gyermeknél új integrációs bejegyzést hozz létre. A HA saját Naptárában az alapértelmezett engedélyezett gyermeknaptár automatikusan megjelenik; a frissítési és előretekintési időszak az integráció beállításában változtatható.
 
-### Kézi telepítéssel
+### KRÉTA menüpont és dashboard (egyszeri beállítás)
 
-1. Másold a projekt `custom_components/kreta` mappáját a saját Home Assistant rendszered `custom_components` könyvtárába.
-2. Indítsd újra a Home Assistantot.
+1. Másold a telepített `custom_components/kreta/frontend/kreta-dashboard.js` fájlt a HA konfigurációs könyvtárában `www/kreta/kreta-dashboard.js` helyre.
+2. Beállítások → Irányítópultok → jobb felső menü → Erőforrások (szükség esetén haladó mód). Új JavaScript modul: `/local/kreta/kreta-dashboard.js`. Meglévő HACS-erőforrásokat ne törölj. YAML erőforrásmód esetén a meglévő erőforráslistához add ezt a modult.
+3. Beállítások → Irányítópultok → Irányítópult hozzáadása → saját üres irányítópult. Név **KRÉTA**, URL **dashboard-kreta**, megjelenítés az oldalsávon, lehetőleg csak admin számára. Az új lap szerkesztésénél a *Nyers konfiguráció szerkesztője* menübe illeszd be a mellékelt `custom_components/kreta/frontend/dashboard.yaml` teljes tartalmát. A JSON alakzat érvényes YAML. Mentés után töltsd újra a böngészőt.
+4. Nincs szükség egyedi entitásnevek cseréjére. A profil attribútuma a regisztrált, gyermekhez tartozó entitásokat szerepkör szerint azonosítja. Ha régi telepítésben JSON-szenzorok tiltva maradtak, engedélyezd gyermekenként a Timetable JSON, Grades JSON, Homework JSON, School Year Calendar JSON szenzorokat; ne engedélyezz más gyermekhez tartozó entitást helyettük.
 
-## Beállítás
+Az oldalsáv telepítése egyszeri, dokumentált HA-konfiguráció; a csomag nem írja felül a többi irányítópultot és nem módosítja a `.storage` fájlokat. A nézet nem igényel card-mod vagy más külső frontend bővítményt.
 
-1. Nyisd meg a **Beállítások / Eszközök és szolgáltatások** oldalt.
-2. Válaszd az **Integráció hozzáadása** lehetőséget.
-3. Keresd meg a **Kreta** integrációt.
-4. Add meg a szükséges adatokat:
-   - Kreta KLIK azonosító
-   - felhasználói azonosító
-   - jelszó
-   - frissítési időköz
-   - naptári időtartam hetekben
+## Adatvédelem és korlátok
 
-Ha több gyermekhez több Kreta-hozzáférésed van, minden tanulóhoz külön integrációs példány hozható létre.
+A KRÉTA adatlekérése olvasó. A bejelentkezési/tokenfrissítési protokoll változatlan; üzenetjelölést, ügyintézést vagy fogadóóra-foglalást nem végzünk. A nézet saját HA-jogosultságait kell megfelelően beállítani, mert a futó HA rendszerben a saját gyermek adatai megjelennek. Az üzenet- és ügyrészletek, illetve a nagy JSON-attribútumok nem kerülnek a Recorder előzményekbe. A profil állapotának (név) vagy naptári adatoknak az előzményeit külön Recorder-szűréssel is kizárhatod. A hiányzó vagy hibás API-adatot hibaként jelöljük, nem nullaként. A fogadóóra API időszakos 400 hibánál szűrő nélküli GET-et használ; a visszaadott adatok nem feltétlenül fedik le az egész tanévet. A KRÉTA nem hivatalos API-ja változhat.
 
-## Használat
+## Licenc
 
-- Az órák és a számonkérések a Home Assistant naptárában jelennek meg.
-- A JSON szöveges szenzor külső eszközökkel vagy automatizmusokkal is felhasználható.
-- Az **Utolsó frissítés** szenzor (diagnosztika) mutatja, mikor történt az utolsó sikeres adatlekérés.
-- A **Frissítési állapot** szenzor (diagnosztika) jelzi az utolsó frissítés sikerességét (`ok` / `error`), és attribútumaiban tartalmazza a hibaüzenetet, a hiba időpontját, valamint az utolsó sikeres frissítés adatait.
-- A **Refresh** gomb (diagnosztika) azonnali adatfrissítést indít.
-- Az adatok a beállított frissítési időköz szerint frissülnek, valamint automatikusan minden éjfél után (00:00:30), hogy a napi adatok mindig naprakészek legyenek.
-
-## Jogi megjegyzés
-
-Ez a projekt közösségi, nem hivatalos megoldás. A Kreta név, a Kreta rendszer, valamint a kapcsolódó védjegyek és szolgáltatások a jogos tulajdonosaikhoz tartoznak. A projekt célja kizárólag a végfelhasználói integráció és az otthoni automatizálási felhasználás támogatása.
+MIT – a teljes eredeti licenc és szerzői jogi közlemény a LICENSE fájlban maradt. Az eredeti projekt és a KRÉTA védjegyek a jogosultjaikhoz tartoznak.

@@ -330,7 +330,7 @@ async def test_json_sensor_disabled_by_default() -> None:
     entry = MockConfigEntry(domain=DOMAIN, title="Student One (school01)", data={})
     runtime = _runtime(entry, [_event(now, "Matematika")])
     entity = KretaJsonSensor(entry, runtime)
-    assert entity.entity_registry_enabled_default is False
+    assert entity.entity_registry_enabled_default is True
 
 
 async def test_sensor_entity_handles_missing_data_and_setup(hass) -> None:
@@ -494,7 +494,7 @@ async def test_sensor_setup_adds_eleven_entities(hass) -> None:
 
     await async_setup_sensor_entry(hass, entry, added.extend)
 
-    assert len(added) == 11
+    assert len(added) == 14
     entity_types = {type(e) for e in added}
     assert KretaJsonSensor in entity_types
     assert KretaCompactJsonSensor in entity_types
@@ -572,7 +572,7 @@ async def test_grades_json_sensor_exposes_payload_and_count() -> None:
 
     assert entity.native_value == 1
     assert entity.extra_state_attributes[ATTR_GRADES_JSON] == '{"grades":1}'
-    assert entity.entity_registry_enabled_default is False
+    assert entity.entity_registry_enabled_default is True
     assert entity.device_info["identifiers"] == {(DOMAIN, entry.entry_id)}
 
 
@@ -615,7 +615,7 @@ async def test_homework_json_sensor_exposes_payload_and_count() -> None:
 
     assert entity.native_value == 1
     assert entity.extra_state_attributes[ATTR_HOMEWORK_JSON] == '{"homework":1}'
-    assert entity.entity_registry_enabled_default is False
+    assert entity.entity_registry_enabled_default is True
     assert entity.device_info["identifiers"] == {(DOMAIN, entry.entry_id)}
 
 
@@ -658,7 +658,7 @@ async def test_school_year_json_sensor_exposes_payload_and_count() -> None:
 
     assert entity.native_value == 1
     assert entity.extra_state_attributes[ATTR_SCHOOL_YEAR_JSON] == '{"milestones":1}'
-    assert entity.entity_registry_enabled_default is False
+    assert entity.entity_registry_enabled_default is True
     assert entity.device_info["identifiers"] == {(DOMAIN, entry.entry_id)}
 
 

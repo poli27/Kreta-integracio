@@ -1,3 +1,8 @@
+# 2027.01.01.3
+
+- Gyermekenként új napi összegző naptár: egy megnyitható esemény naponta, benne az időrendi órarend, tanárnevek és számonkérések.
+- Friss telepítésen az összegző látható alapból; a részletes óranaptár továbbra is engedélyezett és lekérdezhető. A meglévő naptár-entitások azonosítóit és láthatósági beállításait megőrzi.
+
 # 2027.01.01.2
 
 - Telepítéskor automatikusan betöltött frontend és natív, csomagolt KRÉTA menüpont; nincs szükség kézi fájlmásolásra.

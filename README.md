@@ -4,7 +4,7 @@ Nem hivatalos, **csak olvasó** Home Assistant integráció. A projekt a [majorc
 
 ## Mit tud?
 
-- Gyermekenként külön helyi HA-naptár: órarend, tanár és helyettesítő tanár, bejelentett számonkérések. A biztosan egyező számonkérés az órához kerül; a bizonytalan időpontú külön egész napos esemény. Nem szinkronizál Google Naptárba.
+- Gyermekenként két helyi HA-naptár: a havi nézetben egy megnyitható egész napos **Napi órarend** esemény, benne az aznapi órák időrendben, tanár és helyettesítő tanár, valamint számonkérések; a részletes naptár változatlanul elérhető automatizmusoknak. A bizonytalan időpontú számonkérést külön jelöljük. Nem szinkronizál Google Naptárba.
 - Fix hétfő–péntek órarend, feloldott ismert tantárgyrövidítések, súlyozott évközi jegy- és százalékátlag. 100% egyszeres, 200% kétszeres, 0% nem számít; hiányzó súly esetén nincs találgatott átlag.
 - Házi feladatok, tanévi események, beérkezett üzenetek, folyamatban lévő e-ügyek és fogadóórák. Az üzeneteknél a már olvasott elemek teljes szövege jelenhet meg; az olvasatlanoknál csak a listából kapott előnézet, soha nem jelölünk olvasottnak.
 - Magyar, natív masonry elrendezésű KRÉTA dashboard; több külön integrációs bejegyzés esetén gyermekválasztó, egy gyermeknél rejtve. A megfelelő entitásokat a rendszer automatikusan a választott profilhoz rendeli.
@@ -47,6 +47,14 @@ A képek kizárólag helyi, fiktív tesztadatokat mutatnak.
 1. **HACS (Marketplace):** add hozzá a [KRÉTA tárolót](https://github.com/poli27/Kreta-integracio) egyedi tárolóként, *Integration* kategóriában. Telepítsd az integrációt és indítsd újra a Home Assistantot. Meglévő `kreta` integráció esetén mentés után frissíts, ne telepítsd párhuzamosan.
 2. Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → KRÉTA. Add meg a saját gyermeked intézményazonosítóját és saját KRÉTA-fiókadatait. További gyermeknél új integrációs bejegyzést hozz létre.
 3. **Kész.** A KRÉTA menüpont automatikusan megjelenik az oldalsávon, ha a `dashboard-kreta` útvonal még szabad. Az órák és a bejelentett számonkérések a HA saját Naptárában is megjelennek. Ha a böngésző már nyitva volt, töltsd újra az oldalt.
+
+### Napi összegző naptár
+
+A HA Naptár havi nézetében gyermekenként, tanítási naponként egyetlen megnyitható esemény jelenik meg. Az eseményre kattintva időrendben olvasható az órarend, a tanár és a számonkérés. A címet a Napi órarend entitás átnevezésével személyre szabhatod; minden gyermek külön naptárat kap.
+
+Új telepítésben a napi összegző naptár látható alapból, a részletes Timetable naptár pedig rejtett, de **engedélyezve marad**, így automatizmusokból és a `calendar.get_events` művelettel továbbra is lekérdezhető. A KRÉTA heti órarend nézetét ez nem változtatja meg. Frissítéskor a meglévő részletes naptár saját láthatósági beállítását megőrizzük: ha mindkét naptár megjelenik, a HA Naptár bal oldalán vedd ki a pipát a részletes naptár mellől, a napi összegző maradjon kiválasztva. Ha minden böngészőben el szeretnéd rejteni, az entitás beállításában kapcsold ki a láthatóságát, **ne az engedélyezését**.
+
+Hangasszisztens/automatizmus esetén az egyedi tanórák forrása a meglévő részletes naptár (a profil `dashboard_entities.calendar` szerepköre); a `calendar_type: daily_timetable_summary` attribútumú összegző naptárat ne kérdezd le ugyanabban a listában, hogy ne legyen duplázás.
 
 Nem kell fájlt másolni, JavaScript-erőforrást hozzáadni vagy az irányítópultot kézzel létrehozni. A gyári, adminisztrátori KRÉTA irányítópult a telepített csomagból tölti be a nézeteket, így frissítéskor sem kell kézzel másolni. A nézet nem igényel card-mod vagy más külső frontend bővítményt.
 

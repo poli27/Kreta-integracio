@@ -9,6 +9,39 @@ Nem hivatalos, **csak olvasó** Home Assistant integráció. A projekt a [majorc
 - Házi feladatok, tanévi események, beérkezett üzenetek, folyamatban lévő e-ügyek és fogadóórák. Az üzeneteknél a már olvasott elemek teljes szövege jelenhet meg; az olvasatlanoknál csak a listából kapott előnézet, soha nem jelölünk olvasottnak.
 - Magyar, natív masonry elrendezésű KRÉTA dashboard; több külön integrációs bejegyzés esetén gyermekválasztó, egy gyermeknél rejtve. A megfelelő entitásokat a rendszer automatikusan a választott profilhoz rendeli.
 
+## Képernyőképek
+
+A képek kizárólag helyi, fiktív tesztadatokat mutatnak.
+
+### Iskolai áttekintés
+
+![Iskolai áttekintés, üzenetek és ügyek](docs/screenshots/attekintes.png)
+
+### Heti órarend
+
+![Heti órarend tanárnevekkel és termekkel](docs/screenshots/heti-orarend.png)
+
+<details>
+<summary>További nézetek: jegyek, házi feladatok, dolgozatok és tanévi események</summary>
+
+### Tantárgyi összesítés és jegyek
+
+![Tantárgyi összesítés és jegyek](docs/screenshots/jegyek.png)
+
+### Házi feladatok
+
+![Házi feladatok](docs/screenshots/hazi-feladatok.png)
+
+### Bejelentett dolgozatok
+
+![Bejelentett dolgozatok](docs/screenshots/dolgozatok.png)
+
+### Tanévi események
+
+![Tanévi események](docs/screenshots/tanevi-esemenyek.png)
+
+</details>
+
 ## Telepítés
 
 1. **HACS (Marketplace):** add hozzá a [KRÉTA tárolót](https://github.com/poli27/Kreta-integracio) egyedi tárolóként, *Integration* kategóriában. Telepítsd az integrációt és indítsd újra a Home Assistantot. Meglévő `kreta` integráció esetén mentés után frissíts, ne telepítsd párhuzamosan.

@@ -11,7 +11,7 @@ Nem hivatalos, **csak olvasó** Home Assistant integráció. A projekt a [majorc
 
 ## Telepítés
 
-1. **HACS (Marketplace):** add hozzá a [KRÉTA tárolót](https://github.com/poli27/kreta) egyedi tárolóként, *Integration* kategóriában. Telepítsd az integrációt és indítsd újra a Home Assistantot. Meglévő `kreta` integráció esetén mentés után frissíts, ne telepítsd párhuzamosan.
+1. **HACS (Marketplace):** add hozzá a [KRÉTA tárolót](https://github.com/poli27/Kreta-integracio) egyedi tárolóként, *Integration* kategóriában. Telepítsd az integrációt és indítsd újra a Home Assistantot. Meglévő `kreta` integráció esetén mentés után frissíts, ne telepítsd párhuzamosan.
 2. Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → KRÉTA. Add meg a saját gyermeked intézményazonosítóját és saját KRÉTA-fiókadatait. További gyermeknél új integrációs bejegyzést hozz létre.
 3. **Kész.** A KRÉTA menüpont automatikusan megjelenik az oldalsávon, ha a `dashboard-kreta` útvonal még szabad. Az órák és a bejelentett számonkérések a HA saját Naptárában is megjelennek. Ha a böngésző már nyitva volt, töltsd újra az oldalt.
 

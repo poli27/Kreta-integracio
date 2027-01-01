@@ -83,7 +83,7 @@ def test_merge_lessons_and_tests_merges_matching_exam() -> None:
     assert len(merged) == 1
     assert merged[0].exam == test
     assert merged[0].source == "lesson_with_exam"
-    assert "Bejelentett szamonkeres" in (merged[0].description or "")
+    assert "Bejelentett számonkérés" in (merged[0].description or "")
 
 
 def test_merge_lessons_and_tests_creates_standalone_exam() -> None:

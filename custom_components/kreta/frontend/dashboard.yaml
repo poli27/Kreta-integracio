@@ -15,7 +15,7 @@
             {
               "type": "markdown",
               "title": "Iskolai áttekintés",
-              "content": "## 🎓 {{ states('__KRETA_ROLE_profile__') | e }}\n**{{ now().strftime('%Y.%m.%d.') }}**\n\n- Lekért jegyek: **{{ states('__KRETA_ROLE_new_grades__') }}**\n- Közelgő házi feladatok: **{{ states('__KRETA_ROLE_upcoming_homework__') }}**\n- Ma: {{ 'tanítási nap' if is_state('__KRETA_ROLE_school_day__','on') else 'nincs tanítás' }}\n- Holnap: {{ 'tanítási nap' if is_state('__KRETA_ROLE_school_day_tomorrow__','on') else 'nincs tanítás' }}\n\n[Jegyek](/dashboard-kreta/jegyek) · [Házi feladatok](/dashboard-kreta/hazifeladatok) · [Órarend](/dashboard-kreta/orarend) · [Dolgozatok](/dashboard-kreta/dolgozatok)"
+              "content": "## 🎓 {{ states('__KRETA_ROLE_profile__') | e }}\n**{{ now().strftime('%Y.%m.%d.') }}**\n\n- Lekért jegyek: **{{ states('__KRETA_ROLE_new_grades__') }}**\n- Közelgő házi feladatok: **{{ states('__KRETA_ROLE_upcoming_homework__') if has_value('__KRETA_ROLE_upcoming_homework__') else 'Nem érhető el' }}**\n- Ma: {{ 'tanítási nap' if is_state('__KRETA_ROLE_school_day__','on') else 'nincs tanítás' }}\n- Holnap: {{ 'tanítási nap' if is_state('__KRETA_ROLE_school_day_tomorrow__','on') else 'nincs tanítás' }}\n\n[Jegyek](/dashboard-kreta/jegyek) · [Házi feladatok](/dashboard-kreta/hazifeladatok) · [Órarend](/dashboard-kreta/orarend) · [Dolgozatok](/dashboard-kreta/dolgozatok)"
             }
           ],
           "card_size": 3
@@ -41,7 +41,7 @@
             {
               "type": "markdown",
               "title": "Következő házi feladatok",
-              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% set ns = namespace(n=0) %}\n{% for h in hw if h.due_date >= today %}\n{% if ns.n < 6 %}\n- **{{ h.due_date }} – {{ h.subject_name }}**{% if h.description %} · {{ h.description | striptags | truncate(140) }}{% endif %}\n{% set ns.n = ns.n+1 %}\n{% endif %}\n{% endfor %}\n{% if ns.n == 0 %}Nincs közelgő házi feladat a lekért időszakban.{% endif %}"
+              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% if p.get('status') == 'error' or not has_value('__KRETA_ROLE_homework_json__') or p.get('homework') is none %}\nA házi feladatok jelenleg nem érhetők el.\n{% else %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% set ns = namespace(n=0) %}\n{% for h in hw if h.due_date >= today %}\n{% if ns.n < 6 %}\n- **{{ h.due_date }} – {{ h.subject_name }}**{% if h.description %} · {{ h.description | striptags | truncate(140) }}{% endif %}\n{% set ns.n = ns.n+1 %}\n{% endif %}\n{% endfor %}\n{% if ns.n == 0 %}Nincs közelgő házi feladat a lekért időszakban.{% endif %}\n{% endif %}"
             }
           ],
           "card_size": 3
@@ -150,12 +150,12 @@
             {
               "type": "markdown",
               "title": "Esedékes feladatok",
-              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for h in hw if h.due_date >= today %}\n### {{ h.due_date }} · {{ h.subject_name }}\n{{ h.description | default('Nincs leírás',true) | striptags }}\n{% if h.assigned_date %}*Feladva: {{ h.assigned_date }}*{% endif %}\n{% else %}\nNincs közelgő feladat a lekért időszakban.\n{% endfor %}"
+              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% if p.get('status') == 'error' or not has_value('__KRETA_ROLE_homework_json__') or p.get('homework') is none %}\nA házi feladatok jelenleg nem érhetők el.\n{% else %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for h in hw if h.due_date >= today %}\n### {{ h.due_date }} · {{ h.subject_name }}\n{{ h.description | default('Nincs leírás',true) | striptags }}\n{% if h.assigned_date %}*Feladva: {{ h.assigned_date }}*{% endif %}\n{% else %}\nNincs közelgő feladat a lekért időszakban.\n{% endfor %}\n{% endif %}"
             },
             {
               "type": "markdown",
               "title": "Korábbi feladatok",
-              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for h in hw if h.due_date < today %}\n### {{ h.due_date }} · {{ h.subject_name }}\n{{ h.description | default('Nincs leírás',true) | striptags }}\n{% else %}\nNincs korábbi feladat a lekért időszakban.\n{% endfor %}"
+              "content": "{% set p = (state_attr('__KRETA_ROLE_homework_json__','homework_json') or '{}') | from_json({}) %}\n{% if p.get('status') == 'error' or not has_value('__KRETA_ROLE_homework_json__') or p.get('homework') is none %}\nA házi feladatok jelenleg nem érhetők el.\n{% else %}\n{% set hw = p.get('homework', []) | sort(attribute='due_date') %}\n{% set today = now().strftime('%Y-%m-%d') %}\n{% for h in hw if h.due_date < today %}\n### {{ h.due_date }} · {{ h.subject_name }}\n{{ h.description | default('Nincs leírás',true) | striptags }}\n{% else %}\nNincs korábbi feladat a lekért időszakban.\n{% endfor %}\n{% endif %}"
             }
           ]
         }

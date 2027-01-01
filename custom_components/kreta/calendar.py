@@ -9,7 +9,6 @@ from typing import Any
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
@@ -44,14 +43,8 @@ class KretaCalendarEntity(KretaEntity, CalendarEntity):
         """Initialize the calendar entity."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_calendar"
-        self._attr_name = "Timetable"
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        """Return device info for the pupil/account, with a configuration URL."""
-        info = super().device_info
-        info["configuration_url"] = "https://github.com/major/kreta-homeassistant"
-        return info
+        self._attr_translation_key = "calendar"
+        self._legacy_object_id = "Timetable"
 
     @property
     def event(self) -> CalendarEvent | None:
@@ -119,7 +112,8 @@ class KretaDailyCalendarEntity(KretaEntity, CalendarEntity):
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_calendar_daily_summary"
-        self._attr_name = "Napi órarend"
+        self._attr_translation_key = "calendar_daily_summary"
+        self._legacy_object_id = "Napi órarend"
 
     @property
     def _summary_title(self) -> str:

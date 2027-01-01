@@ -45,6 +45,14 @@ _LOGGER = logging.getLogger(__name__)
 KRETA_TIMEZONE = ZoneInfo("Europe/Budapest")
 _ERROR_BODY_MAX_LENGTH = 200
 
+class HomeworkHttpError(KretaApiError):
+    """Homework HTTP failure, carrying only the response status."""
+
+    def __init__(self, status: int) -> None:
+        self.status = status
+        super().__init__(f"Homework HTTP {status}")
+
+
 class OfficeHoursHttpError(KretaApiError):
     """Office-hours HTTP failure, carrying only the response status."""
     def __init__(self, status: int) -> None:
@@ -250,7 +258,7 @@ class KretaApiClient:
             start = self._parse_datetime(start_raw)
             end = self._parse_datetime(end_raw)
             raw_subject = item.get("Nev") or item.get("Tantargy", {}).get("Nev") or "Ora"
-            subject = normalize_subject_name(raw_subject) or raw_subject
+            subject = ("Óra" if raw_subject == "Ora" else normalize_subject_name(raw_subject) or raw_subject)
             room = item.get("TeremNeve")
             teacher = item.get("TanarNeve")
             teacher = teacher.strip() if isinstance(teacher, str) and teacher.strip() else None
@@ -260,11 +268,11 @@ class KretaApiClient:
             description = "\n".join(
                 part
                 for part in (
-                    f"Tantargy: {subject}",
+                    f"Tantárgy: {subject}",
                     f"Terem: {room}" if room else None,
                     f"Tanár: {teacher}" if teacher else None,
                     f"Helyettesítő tanár: {substitute}" if substitute else None,
-                    f"Oraszam: {lesson_index}" if lesson_index is not None else None,
+                    f"Óraszám: {lesson_index}" if lesson_index is not None else None,
                 )
                 if part
             )
@@ -319,7 +327,7 @@ class KretaApiClient:
                             if announced_date
                             else None
                         ),
-                        subject_name=item.get("TantargyNeve") or "Ismeretlen tantargy",
+                        subject_name=item.get("TantargyNeve") or "Ismeretlen tantárgy",
                         teacher_name=item.get("RogzitoTanarNeve"),
                         lesson_index=item.get("OrarendiOraOraszama"),
                         theme=item.get("Temaja"),
@@ -353,7 +361,7 @@ class KretaApiClient:
             grades.append(
                 Grade(
                     grade_date=self._parse_local_date(recorded),
-                    subject_name=item.get("Tantargy", {}).get("Nev") or "Ismeretlen tantargy",
+                    subject_name=item.get("Tantargy", {}).get("Nev") or "Ismeretlen tantárgy",
                     grade_type=item.get("Tipus", {}).get("Leiras"),
                     value=item.get("SzovegesErtek"),
                     topic=item.get("Tema"),
@@ -365,27 +373,56 @@ class KretaApiClient:
         return grades
 
     async def async_get_homework(self, start_date: date, end_date: date) -> list[HomeworkItem]:
-        """Fetch homework due within the given date range."""
+        """Fetch homework in non-overlapping chunks of at most 21 calendar days."""
+        if start_date > end_date:
+            raise ApiResponseError("Invalid homework date range")
         _LOGGER.info("Fetching homework %s → %s", start_date, end_date)
-        payload = await self._async_get_json(
-            "Sajat/HaziFeladatok",
-            params={"datumTol": start_date.isoformat(), "datumIg": end_date.isoformat()},
-        )
         homework: list[HomeworkItem] = []
-        for item in payload:
-            deadline = item.get("HataridoDatuma")
-            if deadline is None:
-                _LOGGER.warning("Skipping homework item with missing HataridoDatuma field")
-                continue
-            assigned = item.get("RogzitesIdopontja")
-            homework.append(
-                HomeworkItem(
-                    subject_name=item.get("TantargyNeve") or "Ismeretlen tantargy",
-                    description=item.get("Szoveg"),
-                    due_date=self._parse_local_date(deadline),
-                    assigned_date=self._parse_local_date(assigned) if assigned else None,
-                )
+        seen_uids: set[str] = set()
+        chunk_start = start_date
+        while chunk_start <= end_date:
+            # The endpoint accepts at most three weeks. Both dates are inclusive.
+            chunk_end = chunk_start + min(timedelta(days=20), end_date - chunk_start)
+            payload = await self._async_get_json(
+                "Sajat/HaziFeladatok",
+                params={"datumTol": chunk_start.isoformat(), "datumIg": chunk_end.isoformat()},
             )
+            if not isinstance(payload, list):
+                raise ApiResponseError("Invalid homework response schema")
+            valid_items = 0
+            for item in payload:
+                if not isinstance(item, dict):
+                    raise ApiResponseError("Invalid homework response item")
+                deadline = item.get("HataridoDatuma")
+                if deadline is None:
+                    _LOGGER.warning("Skipping homework item with missing HataridoDatuma field")
+                    continue
+                assigned = item.get("RogzitesIdopontja")
+                try:
+                    normalized = HomeworkItem(
+                        subject_name=item.get("TantargyNeve") or "Ismeretlen tantárgy",
+                        description=item.get("Szoveg"),
+                        due_date=self._parse_local_date(deadline),
+                        assigned_date=self._parse_local_date(assigned) if assigned else None,
+                    )
+                except (TypeError, ValueError, AttributeError) as err:
+                    raise ApiResponseError("Invalid homework date in response") from err
+                valid_items += 1
+                raw_uid = item.get("Uid")
+                uid = (str(raw_uid).strip() if isinstance(raw_uid, (str, int))
+                       and not isinstance(raw_uid, bool) else "")
+                # Deduplicate only a stable server identifier; identical descriptions
+                # alone do not prove that two assignments are the same homework.
+                if uid and uid in seen_uids:
+                    continue
+                if uid:
+                    seen_uids.add(uid)
+                homework.append(normalized)
+            if payload and not valid_items:
+                raise ApiResponseError("Homework response contained no valid items")
+            if chunk_end == end_date:
+                break
+            chunk_start = chunk_end + timedelta(days=1)
         homework.sort(key=lambda item: (item.due_date, item.subject_name))
         _LOGGER.info("Homework fetched: %d entries", len(homework))
         return homework
@@ -647,6 +684,8 @@ class KretaApiClient:
                 )
             if url.endswith("/Sajat/Fogadoorak"):
                 raise OfficeHoursHttpError(response.status)
+            if url.endswith("/Sajat/HaziFeladatok"):
+                raise InvalidAuthError("KRÉTA homework authentication rejected")
             raise InvalidAuthError(f"Kreta request rejected for {url}")
 
         if response.status >= 400:
@@ -654,6 +693,10 @@ class KretaApiClient:
                 # Never read or log this optional endpoint's raw error body.
                 response.release()
                 raise OfficeHoursHttpError(response.status)
+            if url.endswith("/Sajat/HaziFeladatok"):
+                # Homework is optional; do not include raw API error bodies or URLs.
+                response.release()
+                raise HomeworkHttpError(response.status)
             body = await response.text()
             _LOGGER.debug("KRÉTA request error status: %d", response.status)
             raise KretaApiError(

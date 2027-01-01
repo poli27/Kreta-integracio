@@ -14,10 +14,10 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api.client import KretaApiClient
+from .api.client import HomeworkHttpError, KretaApiClient
 from .api.averages import weighted_grade_summary
 from .api.eadmin import EAdminReadError, error_label
-from .api.exceptions import CannotConnectError, InvalidAuthError, KretaApiError
+from .api.exceptions import ApiResponseError, CannotConnectError, InvalidAuthError, KretaApiError
 from .api.models import (
     AnnouncedTest,
     Grade,
@@ -52,7 +52,7 @@ class KretaCoordinatorData:
     compact_payload_json: str
     grades: list[Grade]
     grades_json: str
-    homework: list[HomeworkItem]
+    homework: list[HomeworkItem] | None
     homework_json: str
     school_year_calendar: list[SchoolYearMilestone]
     school_year_json: str
@@ -63,6 +63,7 @@ class KretaCoordinatorData:
     cases_error: str | None = None
     office_hours: list[dict] | None = None
     office_error: str | None = None
+    homework_error: str | None = None
 
 
 def _start_of_current_week() -> date:
@@ -133,11 +134,11 @@ def merge_lessons_and_tests(
             "\n".join(
                 part
                 for part in (
-                    "Bejelentett szamonkeres",
-                    f"Tema: {matching_test.theme}" if matching_test.theme else None,
-                    f"Mod: {matching_test.mode}" if matching_test.mode else None,
+                    "Bejelentett számonkérés",
+                    f"Téma: {matching_test.theme}" if matching_test.theme else None,
+                    f"Mód: {matching_test.mode}" if matching_test.mode else None,
                     (
-                        f"Rogzito tanar: {matching_test.teacher_name}"
+                        f"Rögzítő tanár: {matching_test.teacher_name}"
                         if matching_test.teacher_name
                         else None
                     ),
@@ -175,11 +176,11 @@ def merge_lessons_and_tests(
         description = "\n".join(
             part
             for part in (
-                "Onallo szamonkeres esemeny",
-                f"Tema: {announced_test.theme}" if announced_test.theme else None,
-                f"Mod: {announced_test.mode}" if announced_test.mode else None,
+                "Önálló számonkérés esemény",
+                f"Téma: {announced_test.theme}" if announced_test.theme else None,
+                f"Mód: {announced_test.mode}" if announced_test.mode else None,
                 (
-                    f"Rogzito tanar: {announced_test.teacher_name}"
+                    f"Rögzítő tanár: {announced_test.teacher_name}"
                     if announced_test.teacher_name
                     else None
                 ),
@@ -191,7 +192,7 @@ def merge_lessons_and_tests(
                 uid=f"exam-{announced_test.test_date.isoformat()}-{index}",
                 start=start,
                 end=end,
-                summary=f"Szamonkeres - {announced_test.subject_name}",
+                summary=f"Számonkérés - {announced_test.subject_name}",
                 description=description,
                 location=None,
                 lesson_index=announced_test.lesson_index,
@@ -263,7 +264,6 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
             profile = await self.client.async_get_student_profile()
             lessons = await self.client.async_get_lessons(week_start, week_end)
             tests = await self.client.async_get_announced_tests(week_start, week_end)
-            homework = await self.client.async_get_homework(week_start, week_end)
             grades = []
             grade_cursor = grades_start
             while grade_cursor <= grades_end:
@@ -274,7 +274,10 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
         except InvalidAuthError as err:
             self.last_error_message = str(err)
             self.last_error_time = dt_util.utcnow()
-            raise ConfigEntryAuthFailed("Kreta authentication failed") from err
+            raise ConfigEntryAuthFailed(
+                "KRÉTA authentication failed", translation_domain=DOMAIN,
+                translation_key="authentication_failed",
+            ) from err
         except CannotConnectError as err:
             self.last_error_message = str(err)
             self.last_error_time = dt_util.utcnow()
@@ -283,6 +286,35 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
             self.last_error_message = str(err)
             self.last_error_time = dt_util.utcnow()
             raise UpdateFailed(str(err)) from err
+
+        # Homework is optional. A failed chunk cannot be interpreted as an empty
+        # list, and must not unload otherwise working timetable and grade data.
+        homework: list[HomeworkItem] | None = None
+        homework_error = None
+        try:
+            homework = await self.client.async_get_homework(week_start, week_end)
+        except HomeworkHttpError as err:
+            if err.status in {401, 403}:
+                self.last_error_message = "KRÉTA homework authentication rejected"
+                self.last_error_time = dt_util.utcnow()
+                raise ConfigEntryAuthFailed(
+                    "KRÉTA authentication failed", translation_domain=DOMAIN,
+                    translation_key="authentication_failed",
+                ) from err
+            homework_error = error_label(str(err.status)) + f" (HTTP {err.status})"
+        except InvalidAuthError as err:
+            self.last_error_message = str(err)
+            self.last_error_time = dt_util.utcnow()
+            raise ConfigEntryAuthFailed(
+                "KRÉTA authentication failed", translation_domain=DOMAIN,
+                translation_key="authentication_failed",
+            ) from err
+        except ApiResponseError:
+            homework_error = error_label("schema")
+        except (KretaApiError, TimeoutError):
+            homework_error = error_label("network")
+        if homework_error is not None:
+            _LOGGER.warning("Homework data unavailable; core KRÉTA data refreshed")
 
         # Optional e-Administration must never break core timetable or grade refresh.
         inbox = ongoing_cases = None
@@ -360,7 +392,9 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
         homework_payload = {
             "range_start": week_start.isoformat(),
             "range_end": week_end.isoformat(),
-            "homework": [item.as_dict() for item in homework],
+            "homework": [item.as_dict() for item in homework] if homework is not None else None,
+            "status": "ok" if homework is not None else "error",
+            **({"error": homework_error} if homework_error else {}),
         }
         school_year_payload = {
             "milestones": [milestone.as_dict() for milestone in school_year_calendar],
@@ -390,4 +424,5 @@ class KretaDataUpdateCoordinator(DataUpdateCoordinator[KretaCoordinatorData]):
             cases_error=cases_error,
             office_hours=office_hours,
             office_error=office_error,
+            homework_error=homework_error,
         )

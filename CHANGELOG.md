@@ -1,3 +1,11 @@
+# 2027.01.01.4
+
+- Ékezethelyes magyar beállítófelület, eszköz- és entitásnevek, állapotjelzések, mértékegységek és attribútumfeliratok; angol tartalékfordítás. A meglévő entitásazonosítók, saját nevek és területek megmaradnak.
+- Négyhetes előretekintés: a házi feladatok lekérése a KRÉTA háromhetes időszakkorlátjához igazodik. Részhiba nem akadályozza az órarendet és a jegyeket, és nem jelenik meg tévesen nulla házi feladatként.
+- Az első integrációbetöltés után a teljes gyermek-entitás hozzárendelés automatikusan megjelenik az áttekintésben; nincs szükség kézi frissítésre.
+
+- Marketplace-kompatibilis logóméretek: normál és nagy felbontású változat, változatlan megjelenéssel.
+
 # 2027.01.01.3
 
 - Gyermekenként új napi összegző naptár: egy megnyitható esemény naponta, benne az időrendi órarend, tanárnevek és számonkérések.

@@ -11,7 +11,7 @@ Nem hivatalos, **csak olvasó** Home Assistant integráció. A projekt a [majorc
 
 ## Képernyőképek
 
-A képek kizárólag helyi, fiktív tesztadatokat mutatnak.
+A képek kizárólag helyi, fiktív tesztadatokat mutatnak. A telepített integráció nem tartalmaz tesztmódot vagy fiktív gyermekprofilt.
 
 ### Iskolai áttekintés
 
@@ -52,7 +52,7 @@ A képek kizárólag helyi, fiktív tesztadatokat mutatnak.
 
 A HA Naptár havi nézetében gyermekenként, tanítási naponként egyetlen megnyitható esemény jelenik meg. Az eseményre kattintva időrendben olvasható az órarend, a tanár és a számonkérés. A címet a Napi órarend entitás átnevezésével személyre szabhatod; minden gyermek külön naptárat kap.
 
-Új telepítésben a napi összegző naptár látható alapból, a részletes Timetable naptár pedig rejtett, de **engedélyezve marad**, így automatizmusokból és a `calendar.get_events` művelettel továbbra is lekérdezhető. A KRÉTA heti órarend nézetét ez nem változtatja meg. Frissítéskor a meglévő részletes naptár saját láthatósági beállítását megőrizzük: ha mindkét naptár megjelenik, a HA Naptár bal oldalán vedd ki a pipát a részletes naptár mellől, a napi összegző maradjon kiválasztva. Ha minden böngészőben el szeretnéd rejteni, az entitás beállításában kapcsold ki a láthatóságát, **ne az engedélyezését**.
+Új telepítésben a napi összegző naptár látható alapból, a részletes órarend naptár (régebbi neve: Timetable) pedig rejtett, de **engedélyezve marad**, így automatizmusokból és a `calendar.get_events` művelettel továbbra is lekérdezhető. A KRÉTA heti órarend nézetét ez nem változtatja meg. Frissítéskor a meglévő részletes naptár saját láthatósági beállítását megőrizzük: ha mindkét naptár megjelenik, a HA Naptár bal oldalán vedd ki a pipát a részletes naptár mellől, a napi összegző maradjon kiválasztva. Ha minden böngészőben el szeretnéd rejteni, az entitás beállításában kapcsold ki a láthatóságát, **ne az engedélyezését**.
 
 Hangasszisztens/automatizmus esetén az egyedi tanórák forrása a meglévő részletes naptár (a profil `dashboard_entities.calendar` szerepköre); a `calendar_type: daily_timetable_summary` attribútumú összegző naptárat ne kérdezd le ugyanabban a listában, hogy ne legyen duplázás.
 
@@ -78,7 +78,13 @@ lovelace:
 
 A meglévő `lovelace` beállításokat ne írd felül. Ha a JavaScript modul nem töltődik be automatikusan, a beépített erőforrás URL-je `/kreta_static/kreta-dashboard.js` (JavaScript modul), amennyiben a statikus útvonal regisztrálása sikerült. Ha foglalt a `dashboard-kreta` útvonal, először a meglévő irányítópultot ellenőrizd, ne hozz létre másolatot.
 
-Régi telepítésben esetleg kézzel kell engedélyezni a korábban tiltott Timetable JSON, Grades JSON, Homework JSON és School Year Calendar JSON szenzorokat, gyermekenként. Egyedi entitásnevek átírására nincs szükség.
+Régi telepítésben esetleg kézzel kell engedélyezni a korábban tiltott Órarend (JSON), Jegyek (JSON), Házi feladatok (JSON) és Tanév rendje (JSON) szenzorokat, gyermekenként. Egyedi entitásnevek átírására nincs szükség.
+
+### Nyelv és előretekintés
+
+Magyar nyelvű HA-ban a beállítófelület, az entitások, a mértékegységek és az állapotjelzések magyarul jelennek meg. Az entity_id-k, a nyers gépi állapotértékek és a saját entitásnevek változatlanok. Más nyelvnél angol integrációs fordítás az alapértelmezett; a KRÉTA-tól érkező tartalom eredeti nyelvén látható.
+
+Az 1–4 hetes órarend-előretekintés beállítható. A házi feladatokat a KRÉTA 3 hetes kéréskorlátja miatt szükség esetén több részletben kérjük le. Nem teljes vagy sikertelen lekérdezésnél nem jelenítünk meg megtévesztő nulla feladatot; az órarend és jegyek továbbra is elérhetők, kivéve hitelesítési hiba esetén. A szerver dátumszűrésének jelentését (feladás/határidő) nem változtatjuk meg.
 
 A HA frontend nélküli telepítéseiben az adatlekérés továbbra is működik. Az irányítópult regisztrációja nem ír `.storage` fájlokat.
 

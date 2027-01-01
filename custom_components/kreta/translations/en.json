@@ -1,9 +1,9 @@
 {
-  "title": "Kreta",
+  "title": "KRÉTA",
   "config": {
     "step": {
       "user": {
-        "title": "Set up Kreta",
+        "title": "Set up KRÉTA",
         "description": "Enter the credentials for one pupil account.",
         "data": {
           "klik_id": "KLIK ID",
@@ -14,15 +14,15 @@
         }
       },
       "reauth_confirm": {
-        "title": "Re-authenticate Kreta",
+        "title": "Re-authenticate KRÉTA",
         "description": "Enter the new password for {user_id} ({klik_id}).",
         "data": {
           "password": "Password"
         }
       },
       "reconfigure": {
-        "title": "Reconfigure Kreta",
-        "description": "Update the credentials for this Kreta account.",
+        "title": "Reconfigure KRÉTA",
+        "description": "Update the credentials for this KRÉTA account.",
         "data": {
           "klik_id": "KLIK ID",
           "user_id": "User ID",
@@ -31,7 +31,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to Kreta.",
+      "cannot_connect": "Failed to connect to KRÉTA.",
       "invalid_auth": "Authentication failed.",
       "unknown": "Unexpected error."
     },
@@ -44,12 +44,331 @@
   "options": {
     "step": {
       "init": {
-        "title": "Kreta options",
+        "title": "KRÉTA options",
         "data": {
           "refresh_hours": "Refresh interval (hours)",
           "lookahead_weeks": "Calendar lookahead (weeks)"
         }
       }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "json": {
+        "name": "Timetable (JSON)",
+        "state_attributes": {
+          "events": {
+            "name": "Timetable events"
+          },
+          "events_json": {
+            "name": "Timetable data (JSON)"
+          },
+          "range_start": {
+            "name": "Start of date range"
+          },
+          "range_end": {
+            "name": "End of date range"
+          },
+          "last_success": {
+            "name": "Last successful refresh"
+          },
+          "lessons_count": {
+            "name": "Lessons"
+          },
+          "tests_count": {
+            "name": "Announced exams"
+          }
+        }
+      },
+      "compact_json": {
+        "name": "Compact timetable (JSON)",
+        "unit_of_measurement": "days",
+        "state_attributes": {
+          "compact_events_json": {
+            "name": "Compact timetable data (JSON)"
+          }
+        }
+      },
+      "last_refresh": {
+        "name": "Last refresh"
+      },
+      "update_status": {
+        "name": "Update status",
+        "state": {
+          "ok": "Successful",
+          "error": "Error"
+        },
+        "state_attributes": {
+          "last_success": {
+            "name": "Last successful refresh"
+          },
+          "range_start": {
+            "name": "Start of date range"
+          },
+          "range_end": {
+            "name": "End of date range"
+          },
+          "lessons_count": {
+            "name": "Lessons"
+          },
+          "tests_count": {
+            "name": "Announced exams"
+          },
+          "last_error": {
+            "name": "Last error"
+          },
+          "last_error_time": {
+            "name": "Last error time"
+          }
+        }
+      },
+      "grades_json": {
+        "name": "Grades (JSON)",
+        "state_attributes": {
+          "grades_json": {
+            "name": "Grade data (JSON)"
+          }
+        }
+      },
+      "new_grades": {
+        "name": "Fetched grades",
+        "unit_of_measurement": "grades"
+      },
+      "homework_json": {
+        "name": "Homework (JSON)",
+        "state_attributes": {
+          "homework_json": {
+            "name": "Homework data (JSON)"
+          },
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "Successful",
+              "error": "Error",
+              "unavailable": "Unavailable"
+            }
+          },
+          "error": {
+            "name": "Error"
+          }
+        }
+      },
+      "upcoming_homework": {
+        "name": "Upcoming homework",
+        "unit_of_measurement": "items",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "Successful",
+              "error": "Error",
+              "unavailable": "Unavailable"
+            }
+          },
+          "error": {
+            "name": "Error"
+          }
+        }
+      },
+      "school_year_json": {
+        "name": "School year calendar (JSON)",
+        "state_attributes": {
+          "school_year_json": {
+            "name": "School year data (JSON)"
+          }
+        }
+      },
+      "next_school_event": {
+        "name": "Next school year event",
+        "state_attributes": {
+          "day_type": {
+            "name": "Day type",
+            "state": {
+              "oszi_szunet": "Autumn break",
+              "teli_szunet": "Winter break",
+              "tavaszi_szunet": "Spring break",
+              "unnepnap": "Public holiday",
+              "munkaszuneti_nap": "Non-working day",
+              "elso_tanitasi_nap": "First school day",
+              "utolso_tanitasi_nap": "Last school day",
+              "elso_felev_vege": "End of first semester"
+            }
+          },
+          "description": {
+            "name": "Description"
+          }
+        }
+      },
+      "profile": {
+        "name": "Pupil profile",
+        "state_attributes": {
+          "birth_name": {
+            "name": "Birth name"
+          },
+          "birth_place": {
+            "name": "Place of birth"
+          },
+          "mother_name": {
+            "name": "Mother's name"
+          },
+          "phone_number": {
+            "name": "Phone number"
+          },
+          "email": {
+            "name": "Email address"
+          },
+          "school_name": {
+            "name": "School name"
+          },
+          "birth_date": {
+            "name": "Date of birth"
+          },
+          "education_id": {
+            "name": "Education ID"
+          },
+          "class_name": {
+            "name": "Class name"
+          },
+          "class_master_name": {
+            "name": "Class teacher"
+          },
+          "dashboard_entities": {
+            "name": "Dashboard entity roles"
+          }
+        }
+      },
+      "inbox": {
+        "name": "Inbox",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "Successful",
+              "error": "Error",
+              "unavailable": "Unavailable"
+            }
+          },
+          "error": {
+            "name": "Error"
+          },
+          "entries": {
+            "name": "Entries"
+          },
+          "last_success": {
+            "name": "Last successful refresh"
+          }
+        },
+        "state": {
+          "error": "Error"
+        }
+      },
+      "ongoing_cases": {
+        "name": "Ongoing cases",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "Successful",
+              "error": "Error",
+              "unavailable": "Unavailable"
+            }
+          },
+          "error": {
+            "name": "Error"
+          },
+          "entries": {
+            "name": "Entries"
+          },
+          "last_success": {
+            "name": "Last successful refresh"
+          }
+        },
+        "state": {
+          "error": "Error"
+        }
+      },
+      "office_hours": {
+        "name": "Office hours",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "Successful",
+              "error": "Error",
+              "unavailable": "Unavailable"
+            }
+          },
+          "error": {
+            "name": "Error"
+          },
+          "entries": {
+            "name": "Entries"
+          },
+          "last_success": {
+            "name": "Last successful refresh"
+          }
+        },
+        "state": {
+          "error": "Error"
+        }
+      }
+    },
+    "binary_sensor": {
+      "school_day": {
+        "name": "School day today"
+      },
+      "school_day_tomorrow": {
+        "name": "School day tomorrow"
+      },
+      "exam_day": {
+        "name": "Exam today"
+      },
+      "exam_day_tomorrow": {
+        "name": "Exam tomorrow"
+      }
+    },
+    "calendar": {
+      "calendar": {
+        "name": "Detailed timetable",
+        "state_attributes": {
+          "student": {
+            "name": "Pupil data"
+          },
+          "lessons_count": {
+            "name": "Lessons"
+          },
+          "tests_count": {
+            "name": "Announced exams"
+          },
+          "range_start": {
+            "name": "Start of date range"
+          },
+          "range_end": {
+            "name": "End of date range"
+          }
+        }
+      },
+      "calendar_daily_summary": {
+        "name": "Daily timetable",
+        "state_attributes": {
+          "calendar_type": {
+            "name": "Calendar type",
+            "state": {
+              "daily_timetable_summary": "Daily timetable summary"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh"
+      }
+    }
+  },
+  "exceptions": {
+    "authentication_failed": {
+      "message": "KRÉTA authentication failed."
     }
   }
 }

@@ -82,6 +82,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: KretaConfigEntry) -> boo
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Profile roles depend on the complete entity registry, including binary
+    # sensors registered after the profile. Re-publish locally; no KRÉTA request.
+    coordinator.async_update_listeners()
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     await async_ensure_dashboard(hass)
     return True

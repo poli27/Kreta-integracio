@@ -1,6 +1,6 @@
 [project]
 name = "kreta"
-version = "2027.01.01.3"
+version = "2027.01.01.4"
 description = "Unofficial Home Assistant custom integration for Kreta"
 requires-python = ">=3.12"
 

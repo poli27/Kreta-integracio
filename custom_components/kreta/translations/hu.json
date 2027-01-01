@@ -1,55 +1,374 @@
 {
-  "title": "Kreta",
+  "title": "KRÉTA",
   "config": {
     "step": {
       "user": {
-        "title": "Kreta beallitasa",
-        "description": "Add meg egy tanuloi fiok belepesi adatait.",
+        "title": "KRÉTA beállítása",
+        "description": "Add meg egy tanulói fiók bejelentkezési adatait.",
         "data": {
-          "klik_id": "KLIK azonosito",
-          "user_id": "Felhasznaloi azonosito",
-          "password": "Jelszo",
-          "refresh_hours": "Frissitesi idokoz (ora)",
-          "lookahead_weeks": "Naptari eloretekintes (het)"
+          "klik_id": "Intézményazonosító (KLIK-kód)",
+          "user_id": "Felhasználói azonosító",
+          "password": "Jelszó",
+          "refresh_hours": "Frissítési időköz (óra)",
+          "lookahead_weeks": "Naptári előretekintés (hét)"
         }
       },
       "reauth_confirm": {
-        "title": "Kreta ujrahitelesitese",
-        "description": "Add meg az uj jelszot ehhez a fiokhoz: {user_id} ({klik_id}).",
+        "title": "KRÉTA újrahitelesítése",
+        "description": "Add meg a fiók új jelszavát: {user_id} ({klik_id}).",
         "data": {
-          "password": "Jelszo"
+          "password": "Jelszó"
         }
       },
       "reconfigure": {
-        "title": "Kreta ujrabeallitasa",
-        "description": "Frissitsd a Kreta fiok belepesi adatait.",
+        "title": "KRÉTA újrabeállítása",
+        "description": "Frissítsd a KRÉTA-fiók bejelentkezési adatait.",
         "data": {
-          "klik_id": "KLIK azonosito",
-          "user_id": "Felhasznaloi azonosito",
-          "password": "Jelszo"
+          "klik_id": "Intézményazonosító (KLIK-kód)",
+          "user_id": "Felhasználói azonosító",
+          "password": "Jelszó"
         }
       }
     },
     "error": {
-      "cannot_connect": "Nem sikerult kapcsolodni a Kretahoz.",
-      "invalid_auth": "Sikertelen hitelesites.",
-      "unknown": "Varatlan hiba tortent."
+      "cannot_connect": "Nem sikerült kapcsolódni a KRÉTA-hoz.",
+      "invalid_auth": "Sikertelen hitelesítés.",
+      "unknown": "Váratlan hiba történt."
     },
     "abort": {
-      "already_configured": "Ez a tanuloi fiok mar be van allitva.",
-      "reauth_successful": "Az ujrahitelesites sikeres volt.",
-      "reconfigure_successful": "Az ujrabeallitas sikeres volt."
+      "already_configured": "Ez a tanulói fiók már be van állítva.",
+      "reauth_successful": "Az újrahitelesítés sikeres volt.",
+      "reconfigure_successful": "Az újrabeállítás sikeres volt."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Kreta beallitasok",
+        "title": "KRÉTA beállításai",
         "data": {
-          "refresh_hours": "Frissitesi idokoz (ora)",
-          "lookahead_weeks": "Naptari eloretekintes (het)"
+          "refresh_hours": "Frissítési időköz (óra)",
+          "lookahead_weeks": "Naptári előretekintés (hét)"
         }
       }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "json": {
+        "name": "Órarend (JSON)",
+        "state_attributes": {
+          "events": {
+            "name": "Órarendi események"
+          },
+          "events_json": {
+            "name": "Órarendi adatok (JSON)"
+          },
+          "range_start": {
+            "name": "Időszak kezdete"
+          },
+          "range_end": {
+            "name": "Időszak vége"
+          },
+          "last_success": {
+            "name": "Utolsó sikeres frissítés"
+          },
+          "lessons_count": {
+            "name": "Tanórák száma"
+          },
+          "tests_count": {
+            "name": "Bejelentett számonkérések száma"
+          }
+        }
+      },
+      "compact_json": {
+        "name": "Tömör órarend (JSON)",
+        "unit_of_measurement": "nap",
+        "state_attributes": {
+          "compact_events_json": {
+            "name": "Tömör órarendi adatok (JSON)"
+          }
+        }
+      },
+      "last_refresh": {
+        "name": "Utolsó frissítés"
+      },
+      "update_status": {
+        "name": "Frissítési állapot",
+        "state": {
+          "ok": "Sikeres",
+          "error": "Hiba"
+        },
+        "state_attributes": {
+          "last_success": {
+            "name": "Utolsó sikeres frissítés"
+          },
+          "range_start": {
+            "name": "Időszak kezdete"
+          },
+          "range_end": {
+            "name": "Időszak vége"
+          },
+          "lessons_count": {
+            "name": "Tanórák száma"
+          },
+          "tests_count": {
+            "name": "Bejelentett számonkérések száma"
+          },
+          "last_error": {
+            "name": "Utolsó hiba"
+          },
+          "last_error_time": {
+            "name": "Utolsó hiba időpontja"
+          }
+        }
+      },
+      "grades_json": {
+        "name": "Jegyek (JSON)",
+        "state_attributes": {
+          "grades_json": {
+            "name": "Jegyadatok (JSON)"
+          }
+        }
+      },
+      "new_grades": {
+        "name": "Lekért jegyek",
+        "unit_of_measurement": "jegy"
+      },
+      "homework_json": {
+        "name": "Házi feladatok (JSON)",
+        "state_attributes": {
+          "homework_json": {
+            "name": "Házi feladatok adatai (JSON)"
+          },
+          "status": {
+            "name": "Állapot",
+            "state": {
+              "ok": "Sikeres",
+              "error": "Hiba",
+              "unavailable": "Nem érhető el"
+            }
+          },
+          "error": {
+            "name": "Hiba"
+          }
+        }
+      },
+      "upcoming_homework": {
+        "name": "Közelgő házi feladatok",
+        "unit_of_measurement": "feladat",
+        "state_attributes": {
+          "status": {
+            "name": "Állapot",
+            "state": {
+              "ok": "Sikeres",
+              "error": "Hiba",
+              "unavailable": "Nem érhető el"
+            }
+          },
+          "error": {
+            "name": "Hiba"
+          }
+        }
+      },
+      "school_year_json": {
+        "name": "Tanév rendje (JSON)",
+        "state_attributes": {
+          "school_year_json": {
+            "name": "A tanév adatai (JSON)"
+          }
+        }
+      },
+      "next_school_event": {
+        "name": "A tanév következő eseménye",
+        "state_attributes": {
+          "day_type": {
+            "name": "Naptípus",
+            "state": {
+              "oszi_szunet": "Őszi szünet",
+              "teli_szunet": "Téli szünet",
+              "tavaszi_szunet": "Tavaszi szünet",
+              "unnepnap": "Ünnepnap",
+              "munkaszuneti_nap": "Munkaszüneti nap",
+              "elso_tanitasi_nap": "Első tanítási nap",
+              "utolso_tanitasi_nap": "Utolsó tanítási nap",
+              "elso_felev_vege": "Első félév vége"
+            }
+          },
+          "description": {
+            "name": "Leírás"
+          }
+        }
+      },
+      "profile": {
+        "name": "Tanulói profil",
+        "state_attributes": {
+          "birth_name": {
+            "name": "Születési név"
+          },
+          "birth_place": {
+            "name": "Születési hely"
+          },
+          "mother_name": {
+            "name": "Anyja neve"
+          },
+          "phone_number": {
+            "name": "Telefonszám"
+          },
+          "email": {
+            "name": "E-mail-cím"
+          },
+          "school_name": {
+            "name": "Iskola neve"
+          },
+          "birth_date": {
+            "name": "Születési dátum"
+          },
+          "education_id": {
+            "name": "Oktatási azonosító"
+          },
+          "class_name": {
+            "name": "Osztály"
+          },
+          "class_master_name": {
+            "name": "Osztályfőnök"
+          },
+          "dashboard_entities": {
+            "name": "Irányítópult entitásszerepkörei"
+          }
+        }
+      },
+      "inbox": {
+        "name": "Beérkezett üzenetek",
+        "state_attributes": {
+          "status": {
+            "name": "Állapot",
+            "state": {
+              "ok": "Sikeres",
+              "error": "Hiba",
+              "unavailable": "Nem érhető el"
+            }
+          },
+          "error": {
+            "name": "Hiba"
+          },
+          "entries": {
+            "name": "Bejegyzések"
+          },
+          "last_success": {
+            "name": "Utolsó sikeres frissítés"
+          }
+        },
+        "state": {
+          "error": "Hiba"
+        }
+      },
+      "ongoing_cases": {
+        "name": "Folyamatban lévő ügyek",
+        "state_attributes": {
+          "status": {
+            "name": "Állapot",
+            "state": {
+              "ok": "Sikeres",
+              "error": "Hiba",
+              "unavailable": "Nem érhető el"
+            }
+          },
+          "error": {
+            "name": "Hiba"
+          },
+          "entries": {
+            "name": "Bejegyzések"
+          },
+          "last_success": {
+            "name": "Utolsó sikeres frissítés"
+          }
+        },
+        "state": {
+          "error": "Hiba"
+        }
+      },
+      "office_hours": {
+        "name": "Fogadóórák",
+        "state_attributes": {
+          "status": {
+            "name": "Állapot",
+            "state": {
+              "ok": "Sikeres",
+              "error": "Hiba",
+              "unavailable": "Nem érhető el"
+            }
+          },
+          "error": {
+            "name": "Hiba"
+          },
+          "entries": {
+            "name": "Bejegyzések"
+          },
+          "last_success": {
+            "name": "Utolsó sikeres frissítés"
+          }
+        },
+        "state": {
+          "error": "Hiba"
+        }
+      }
+    },
+    "binary_sensor": {
+      "school_day": {
+        "name": "Tanítási nap ma"
+      },
+      "school_day_tomorrow": {
+        "name": "Tanítási nap holnap"
+      },
+      "exam_day": {
+        "name": "Számonkérés ma"
+      },
+      "exam_day_tomorrow": {
+        "name": "Számonkérés holnap"
+      }
+    },
+    "calendar": {
+      "calendar": {
+        "name": "Részletes órarend",
+        "state_attributes": {
+          "student": {
+            "name": "Tanuló adatai"
+          },
+          "lessons_count": {
+            "name": "Tanórák száma"
+          },
+          "tests_count": {
+            "name": "Bejelentett számonkérések száma"
+          },
+          "range_start": {
+            "name": "Időszak kezdete"
+          },
+          "range_end": {
+            "name": "Időszak vége"
+          }
+        }
+      },
+      "calendar_daily_summary": {
+        "name": "Napi órarend",
+        "state_attributes": {
+          "calendar_type": {
+            "name": "Naptár típusa",
+            "state": {
+              "daily_timetable_summary": "Napi órarend összesítő"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Adatok frissítése"
+      }
+    }
+  },
+  "exceptions": {
+    "authentication_failed": {
+      "message": "Sikertelen KRÉTA-hitelesítés."
     }
   }
 }

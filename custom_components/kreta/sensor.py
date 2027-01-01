@@ -77,7 +77,8 @@ class KretaJsonSensor(KretaEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_json"
-        self._attr_name = "Timetable JSON"
+        self._attr_translation_key = "json"
+        self._legacy_object_id = "Timetable JSON"
 
     @property
     def native_value(self) -> str | None:
@@ -115,14 +116,14 @@ class KretaCompactJsonSensor(KretaEntity, SensorEntity):
     """
 
     _attr_icon = "mdi:code-json"
-    _attr_native_unit_of_measurement = "days"
     _unrecorded_attributes = frozenset({ATTR_COMPACT_EVENTS_JSON})
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_compact_json"
-        self._attr_name = "Compact Timetable JSON"
+        self._attr_translation_key = "compact_json"
+        self._legacy_object_id = "Compact Timetable JSON"
 
     @property
     def native_value(self) -> int | None:
@@ -152,7 +153,8 @@ class KretaLastRefreshSensor(KretaEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_last_refresh"
-        self._attr_name = "Last Refresh"
+        self._attr_translation_key = "last_refresh"
+        self._legacy_object_id = "Last Refresh"
 
     @property
     def native_value(self) -> datetime | None:
@@ -174,7 +176,8 @@ class KretaUpdateStatusSensor(KretaEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_update_status"
-        self._attr_name = "Update Status"
+        self._attr_translation_key = "update_status"
+        self._legacy_object_id = "Update Status"
 
     @property
     def native_value(self) -> str:
@@ -212,7 +215,8 @@ class KretaGradesJsonSensor(KretaEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_grades_json"
-        self._attr_name = "Grades JSON"
+        self._attr_translation_key = "grades_json"
+        self._legacy_object_id = "Grades JSON"
 
     @property
     def native_value(self) -> int | None:
@@ -233,13 +237,13 @@ class KretaNewGradesSensor(KretaEntity, SensorEntity):
     """A sensor reporting the number of grades in the fetched window."""
 
     _attr_icon = "mdi:school"
-    _attr_native_unit_of_measurement = "grades"
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_new_grades"
-        self._attr_name = "New Grades"
+        self._attr_translation_key = "new_grades"
+        self._legacy_object_id = "New Grades"
 
     @property
     def native_value(self) -> int | None:
@@ -263,12 +267,13 @@ class KretaHomeworkJsonSensor(KretaEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_homework_json"
-        self._attr_name = "Homework JSON"
+        self._attr_translation_key = "homework_json"
+        self._legacy_object_id = "Homework JSON"
 
     @property
     def native_value(self) -> int | None:
         """Return the number of homework items in the fetched window."""
-        if self.coordinator.data is None:
+        if self.coordinator.data is None or self.coordinator.data.homework is None:
             return None
         return len(self.coordinator.data.homework)
 
@@ -277,27 +282,44 @@ class KretaHomeworkJsonSensor(KretaEntity, SensorEntity):
         """Return the structured homework payload."""
         if self.coordinator.data is None:
             return {}
-        return {ATTR_HOMEWORK_JSON: self.coordinator.data.homework_json}
+        data = self.coordinator.data
+        attrs: dict[str, Any] = {
+            ATTR_HOMEWORK_JSON: data.homework_json,
+            "status": "ok" if data.homework is not None else "error",
+        }
+        if data.homework is None:
+            attrs["error"] = getattr(data, "homework_error", None) or "A házi feladatok nem érhetők el."
+        return attrs
 
 
 class KretaUpcomingHomeworkSensor(KretaEntity, SensorEntity):
     """A sensor reporting the number of homework items in the fetched window."""
 
     _attr_icon = "mdi:notebook-edit"
-    _attr_native_unit_of_measurement = "items"
 
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_upcoming_homework"
-        self._attr_name = "Upcoming Homework"
+        self._attr_translation_key = "upcoming_homework"
+        self._legacy_object_id = "Upcoming Homework"
 
     @property
     def native_value(self) -> int | None:
         """Return the number of homework items in the fetched window."""
-        if self.coordinator.data is None:
+        if self.coordinator.data is None or self.coordinator.data.homework is None:
             return None
         return len(self.coordinator.data.homework)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.coordinator.data
+        if data is None:
+            return {"status": "unavailable"}
+        if data.homework is None:
+            return {"status": "error", "error": getattr(data, "homework_error", None)
+                    or "A házi feladatok nem érhetők el."}
+        return {"status": "ok"}
 
 
 class KretaSchoolYearJsonSensor(KretaEntity, SensorEntity):
@@ -314,7 +336,8 @@ class KretaSchoolYearJsonSensor(KretaEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_school_year_json"
-        self._attr_name = "School Year Calendar JSON"
+        self._attr_translation_key = "school_year_json"
+        self._legacy_object_id = "School Year Calendar JSON"
 
     @property
     def native_value(self) -> int | None:
@@ -341,7 +364,8 @@ class KretaNextSchoolEventSensor(KretaEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_next_school_event"
-        self._attr_name = "Next School Year Event"
+        self._attr_translation_key = "next_school_event"
+        self._legacy_object_id = "Next School Year Event"
 
     def _next_milestone(self):
         """Return the earliest school-year calendar entry on or after today."""
@@ -388,7 +412,8 @@ class KretaProfileSensor(KretaEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_profile"
-        self._attr_name = "Profile"
+        self._attr_translation_key = "profile"
+        self._legacy_object_id = "Profile"
         self._dashboard_entry_id = entry.entry_id
 
     @property
@@ -464,7 +489,8 @@ class KretaInboxSensor(_KretaEAdminSensor):
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_inbox"
-        self._attr_name = "Inbox"
+        self._attr_translation_key = "inbox"
+        self._legacy_object_id = "Inbox"
 
 
 class KretaOngoingCasesSensor(_KretaEAdminSensor):
@@ -477,7 +503,8 @@ class KretaOngoingCasesSensor(_KretaEAdminSensor):
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_ongoing_cases"
-        self._attr_name = "Ongoing Cases"
+        self._attr_translation_key = "ongoing_cases"
+        self._legacy_object_id = "Ongoing Cases"
 
 
 class KretaOfficeHoursSensor(_KretaEAdminSensor):
@@ -490,4 +517,5 @@ class KretaOfficeHoursSensor(_KretaEAdminSensor):
     def __init__(self, entry: ConfigEntry, runtime_data: KretaRuntimeData) -> None:
         super().__init__(entry, runtime_data)
         self._attr_unique_id = f"{entry.entry_id}_office_hours"
-        self._attr_name = "Office Hours"
+        self._attr_translation_key = "office_hours"
+        self._legacy_object_id = "Office Hours"

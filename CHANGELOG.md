@@ -1,3 +1,8 @@
+# 2027.01.01.2
+
+- Telepítéskor automatikusan betöltött frontend és natív, csomagolt KRÉTA menüpont; nincs szükség kézi fájlmásolásra.
+- Meglévő irányítópult és több gyermek konfigurációjának megőrzése; opcionális frontend-hiba esetén az adatlekérés folytatódik.
+
 # 2027.01.01.1
 
 - Gyermekenkénti helyi naptár, tanárnevek, számonkérés-egyeztetés és duplikátumvédelem.

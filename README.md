@@ -11,18 +11,35 @@ Nem hivatalos, **csak olvasó** Home Assistant integráció. A projekt a [majorc
 
 ## Telepítés
 
-**HACS (Marketplace):** a közzétett tárolót egyedi tárolóként, *Integration* kategóriában add hozzá. Telepítsd a KRÉTA integrációt és indítsd újra a HA-t. Kézzel a `custom_components/kreta` mappát kell a HA konfigurációs könyvtárába másolni. A meglévő `kreta` domain miatt régi változatról mentés után frissíts, ne telepítsd párhuzamosan.
+1. **HACS (Marketplace):** add hozzá a [KRÉTA tárolót](https://github.com/poli27/kreta) egyedi tárolóként, *Integration* kategóriában. Telepítsd az integrációt és indítsd újra a Home Assistantot. Meglévő `kreta` integráció esetén mentés után frissíts, ne telepítsd párhuzamosan.
+2. Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → KRÉTA. Add meg a saját gyermeked intézményazonosítóját és saját KRÉTA-fiókadatait. További gyermeknél új integrációs bejegyzést hozz létre.
+3. **Kész.** A KRÉTA menüpont automatikusan megjelenik az oldalsávon, ha a `dashboard-kreta` útvonal még szabad. Az órák és a bejelentett számonkérések a HA saját Naptárában is megjelennek. Ha a böngésző már nyitva volt, töltsd újra az oldalt.
 
-Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → KRÉTA. Add meg a saját gyermeked intézményazonosítóját és saját KRÉTA-fiókadatait. További gyermeknél új integrációs bejegyzést hozz létre. A HA saját Naptárában az alapértelmezett engedélyezett gyermeknaptár automatikusan megjelenik; a frissítési és előretekintési időszak az integráció beállításában változtatható.
+Nem kell fájlt másolni, JavaScript-erőforrást hozzáadni vagy az irányítópultot kézzel létrehozni. A gyári, adminisztrátori KRÉTA irányítópult a telepített csomagból tölti be a nézeteket, így frissítéskor sem kell kézzel másolni. A nézet nem igényel card-mod vagy más külső frontend bővítményt.
 
-### KRÉTA menüpont és dashboard (egyszeri beállítás)
+### Meglévő vagy egyedi irányítópult
 
-1. Másold a telepített `custom_components/kreta/frontend/kreta-dashboard.js` fájlt a HA konfigurációs könyvtárában `www/kreta/kreta-dashboard.js` helyre.
-2. Beállítások → Irányítópultok → jobb felső menü → Erőforrások (szükség esetén haladó mód). Új JavaScript modul: `/local/kreta/kreta-dashboard.js`. Meglévő HACS-erőforrásokat ne törölj. YAML erőforrásmód esetén a meglévő erőforráslistához add ezt a modult.
-3. Beállítások → Irányítópultok → Irányítópult hozzáadása → saját üres irányítópult. Név **KRÉTA**, URL **dashboard-kreta**, megjelenítés az oldalsávon, lehetőleg csak admin számára. Az új lap szerkesztésénél a *Nyers konfiguráció szerkesztője* menübe illeszd be a mellékelt `custom_components/kreta/frontend/dashboard.yaml` teljes tartalmát. A JSON alakzat érvényes YAML. Mentés után töltsd újra a böngészőt.
-4. Nincs szükség egyedi entitásnevek cseréjére. A profil attribútuma a regisztrált, gyermekhez tartozó entitásokat szerepkör szerint azonosítja. Ha régi telepítésben JSON-szenzorok tiltva maradtak, engedélyezd gyermekenként a Timetable JSON, Grades JSON, Homework JSON, School Year Calendar JSON szenzorokat; ne engedélyezz más gyermekhez tartozó entitást helyettük.
+A már létező `dashboard-kreta` irányítópultot az integráció **nem írja felül és nem törli**. Ha azt korábban kézzel telepítetted, továbbra is használhatod a meglévő erőforrásával; ilyenkor az integráció nem tölti be automatikusan az új kártyamodult, nehogy felülírja a korábbi kártyák működését. Az automatikus, csomagolt irányítópult nem szerkeszthető a grafikus szerkesztővel.
 
-Az oldalsáv telepítése egyszeri, dokumentált HA-konfiguráció; a csomag nem írja felül a többi irányítópultot és nem módosítja a `.storage` fájlokat. A nézet nem igényel card-mod vagy más külső frontend bővítményt.
+Az automatikus regisztráció a HA 2026.2.3 tesztelt Lovelace működését használja; a 2026.12.4 forrásában is ellenőrzött az API-alak. Ha egy későbbi HA-verzió megváltoztatja a Lovelace belső regisztrációját, vagy az automatikus panel nem jelenik meg, a szenzorok és a naptárak akkor is működhetnek. Ilyenkor szabad útvonalon a támogatott YAML-beállítás használható, fájlmásolás nélkül:
+
+```yaml
+lovelace:
+  dashboards:
+    dashboard-kreta:
+      mode: yaml
+      title: KRÉTA
+      icon: mdi:school
+      show_in_sidebar: true
+      require_admin: true
+      filename: custom_components/kreta/frontend/dashboard.yaml
+```
+
+A meglévő `lovelace` beállításokat ne írd felül. Ha a JavaScript modul nem töltődik be automatikusan, a beépített erőforrás URL-je `/kreta_static/kreta-dashboard.js` (JavaScript modul), amennyiben a statikus útvonal regisztrálása sikerült. Ha foglalt a `dashboard-kreta` útvonal, először a meglévő irányítópultot ellenőrizd, ne hozz létre másolatot.
+
+Régi telepítésben esetleg kézzel kell engedélyezni a korábban tiltott Timetable JSON, Grades JSON, Homework JSON és School Year Calendar JSON szenzorokat, gyermekenként. Egyedi entitásnevek átírására nincs szükség.
+
+A HA frontend nélküli telepítéseiben az adatlekérés továbbra is működik. Az irányítópult regisztrációja nem ír `.storage` fájlokat.
 
 ## Adatvédelem és korlátok
 

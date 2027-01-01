@@ -15,6 +15,7 @@ from .api.client import KretaApiClient
 from .api.storage import KretaTokenStore
 from .const import DOMAIN, PLATFORMS
 from .coordinator import KretaDataUpdateCoordinator
+from .dashboard_setup import async_ensure_dashboard, async_remove_dashboard_if_unused
 
 type KretaConfigEntry = ConfigEntry
 
@@ -82,6 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KretaConfigEntry) -> boo
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    await async_ensure_dashboard(hass)
     return True
 
 
@@ -91,6 +93,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: KretaConfigEntry) -> bo
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id, None)
+        await async_remove_dashboard_if_unused(hass)
     return unloaded
 
 

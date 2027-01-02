@@ -44,9 +44,20 @@ A képek kizárólag helyi, fiktív tesztadatokat mutatnak. A telepített integr
 
 ## Telepítés
 
-1. **HACS (Marketplace):** add hozzá a [KRÉTA tárolót](https://github.com/poli27/Kreta-integracio) egyedi tárolóként, *Integration* kategóriában. Telepítsd az integrációt és indítsd újra a Home Assistantot. Meglévő `kreta` integráció esetén mentés után frissíts, ne telepítsd párhuzamosan.
-2. Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → KRÉTA. Add meg a saját gyermeked intézményazonosítóját és saját KRÉTA-fiókadatait. További gyermeknél új integrációs bejegyzést hozz létre.
+1. **HACS (Marketplace):** add hozzá a [KRÉTA tárolót](https://github.com/poli27/Kreta-integracio) egyedi tárolóként, *Integration* kategóriában. Telepítsd az integrációt és indítsd újra a Home Assistantot. Ha az eredeti KRÉTA-integráció már telepítve van, kövesd az alábbi átállási útmutatót.
+2. Beállítások → Eszközök és szolgáltatások → Integráció hozzáadása → KRÉTA. Új integrációs bejegyzésnél add meg a saját gyermeked intézményazonosítóját és saját KRÉTA-fiókadatait. További gyermeknél új integrációs bejegyzést hozz létre.
 3. **Kész.** A KRÉTA menüpont automatikusan megjelenik az oldalsávon, ha a `dashboard-kreta` útvonal még szabad. Az órák és a bejelentett számonkérések a HA saját Naptárában is megjelennek. Ha a böngésző már nyitva volt, töltsd újra az oldalt.
+
+### Átállás az eredeti KRÉTA integrációról
+
+Ha a Marketplace azt jelzi, hogy a `kreta` könyvtár a `majorcs/kreta-homeassistant` tároló tulajdona, a két változat nem telepíthető egymás mellé: ugyanazt a `custom_components/kreta` mappát használják.
+
+1. Készíts Home Assistant biztonsági mentést a konfigurációról.
+2. A Marketplace-ben keresd meg az eredeti `majorcs/kreta-homeassistant` tárolót, és távolítsd el annak telepítését. A Home Assistant Eszközök és szolgáltatások oldalán a meglévő KRÉTA-bejegyzést lehetőleg ne töröld, hogy a fiókbeállítások megmaradhassanak.
+3. Ha a Marketplace a régi integráció bejegyzéseinek eltávolítását is kéri, a mentés után távolítsd el azokat. Ebben az esetben újra meg kell adnod a KRÉTA-belépési adatokat, és ellenőrizned kell az entitásokat, automatizmusokat.
+4. Telepítsd a [poli27/Kreta-integracio](https://github.com/poli27/Kreta-integracio) tárolóból az integrációt, majd indítsd újra a Home Assistantot. Ha a meglévő fiókbeállítás nem maradt meg, add hozzá újra a KRÉTA-integrációt.
+
+A két változat párhuzamos telepítése és a konfiguráció kézi átírása nem szükséges.
 
 ### Napi összegző naptár
 
